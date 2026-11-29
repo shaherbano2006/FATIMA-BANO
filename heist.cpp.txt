@@ -1,0 +1,2925 @@
+#include "heist.h"
+
+int getLength(string text)
+{
+    int count = 0;
+    for (char letter : text)
+    {
+        count = count + 1;
+    }
+    return count;
+}
+
+char toUpperChar(char letter)
+{
+    string small = "abcdefghijklmnopqrstuvwxyz";
+    string capital = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    char answer = letter;
+
+    for (int i = 0; i < 26; i++)
+    {
+        if (letter == small[i])
+        {
+            answer = capital[i];
+        }
+    }
+    return answer;
+}
+
+string toUpperCase(string text)
+{
+    int size = getLength(text);
+    for (int i = 0; i < size; i++)
+    {
+        text[i] = toUpperChar(text[i]);
+    }
+    return text;
+}
+
+string trimText(string text)
+{
+    int size = getLength(text);
+    int start = 0;
+    int end = size - 1;
+
+    while (start < size && text[start] == ' ')
+    {
+        start = start + 1;
+    }
+
+    while (end >= start && text[end] == ' ')
+    {
+        end = end - 1;
+    }
+
+    string result = "";
+    for (int i = start; i <= end; i++)
+    {
+        result = result + text[i];
+    }
+    return result;
+}
+
+int splitLine(string line, string parts[], int maxparts)
+{
+    int size = getLength(line);
+    int found = 0;
+    string piece = "";
+
+    for (int i = 0; i < size; i++)
+    {
+        if (line[i] == '|')
+        {
+            if (found < maxparts)
+            {
+                parts[found] = trimText(piece);
+            }
+            found = found + 1;
+            piece = "";
+        }
+        else
+        {
+            piece = piece + line[i];
+        }
+    }
+
+    if (found < maxparts)
+    {
+        parts[found] = trimText(piece);
+    }
+    found = found + 1;
+
+    return found;
+}
+
+int isNumber(string text)
+{
+    int size = getLength(text);
+    int answer = 1;
+
+    if (size == 0 || size > 9)
+    {
+        answer = 0;
+    }
+
+    for (int i = 0; i < size; i++)
+    {
+        if (text[i] < '0' || text[i] > '9')
+        {
+            answer = 0;
+        }
+    }
+    return answer;
+}
+
+int textToNumber(string text)
+{
+    string digits = "0123456789";
+    int size = getLength(text);
+    int value = 0;
+
+    for (int i = 0; i < size; i++)
+    {
+        int digit = 0;
+        for (int d = 0; d < 10; d++)
+        {
+            if (text[i] == digits[d])
+            {
+                digit = d;
+            }
+        }
+        value = value * 10 + digit;
+    }
+    return value;
+}
+
+string numberToText(int number)
+{
+    string digits = "0123456789";
+    string result = "";
+
+    if (number == 0)
+    {
+        result = "0";
+    }
+
+    while (number > 0)
+    {
+        int lastdigit = number % 10;
+        result = digits[lastdigit] + result;
+        number = number / 10;
+    }
+    return result;
+}
+
+string twoDigits(int number)
+{
+    string text = numberToText(number);
+    if (number < 10)
+    {
+        text = "0" + text;
+    }
+    return text;
+}
+
+string underscoreToSpace(string text)
+{
+    int size = getLength(text);
+    for (int i = 0; i < size; i++)
+    {
+        if (text[i] == '_')
+        {
+            text[i] = ' ';
+        }
+    }
+    return text;
+}
+
+string spaceToUnderscore(string text)
+{
+    int size = getLength(text);
+    for (int i = 0; i < size; i++)
+    {
+        if (text[i] == ' ')
+        {
+            text[i] = '_';
+        }
+    }
+    return text;
+}
+
+string padText(string text, int width)
+{
+    int size = getLength(text);
+    while (size < width)
+    {
+        text = text + " ";
+        size = size + 1;
+    }
+    return text;
+}
+
+string getTodayDate()
+{
+    time_t now = time(0);
+    tm* today = localtime(&now);
+
+    int day = today->tm_mday;
+    int month = today->tm_mon + 1;
+    int year = today->tm_year % 100;
+
+    string date = twoDigits(day);
+    date = date + "-";
+    date = date + twoDigits(month);
+    date = date + "-";
+    date = date + twoDigits(year);
+    return date;
+}
+
+string readLine()
+{
+    string text = "";
+    getline(cin, text);
+    text = trimText(text);
+    return text;
+}
+
+void clearScreen()
+{
+    system("cls");
+}
+
+void pauseScreen()
+{
+    cout << endl;
+    cout << "  Press ENTER to continue...";
+    readLine();
+}
+
+void printLine(char symbol)
+{
+    cout << "  ";
+    for (int i = 0; i < 64; i++)
+    {
+        cout << symbol;
+    }
+    cout << endl;
+}
+
+Tile::Tile()
+{
+    tileletter = ' ';
+    filled = 0;
+}
+
+Tile::Tile(char letter)
+{
+    tileletter = toUpperChar(letter);
+    filled = 1;
+}
+
+int Tile::operator==(char letter) const
+{
+    int same = 0;
+    if (filled == 1 && tileletter == toUpperChar(letter))
+    {
+        same = 1;
+    }
+    return same;
+}
+
+int Tile::operator!=(char letter) const
+{
+    int different = 1;
+    if (filled == 1 && tileletter == toUpperChar(letter))
+    {
+        different = 0;
+    }
+    return different;
+}
+
+ostream& operator<<(ostream& out, const Tile& tile)
+{
+    if (tile.filled == 1)
+    {
+        out << "[" << tile.tileletter << "]";
+    }
+    else
+    {
+        out << "[ ]";
+    }
+    return out;
+}
+
+istream& operator>>(istream& in, Tile& tile)
+{
+    char letter;
+    in >> letter;
+    tile.tileletter = toUpperChar(letter);
+    tile.filled = 1;
+    return in;
+}
+
+Clue::Clue()
+{
+    clueletter = '?';
+    clueposition = 0;
+    cluerow = Word1;
+}
+
+Clue::Clue(char letter, int position, WordRow row)
+{
+    clueletter = toUpperChar(letter);
+    clueposition = position;
+    cluerow = row;
+}
+
+Location::Location()
+{
+    locname = "Unknown";
+    letterclueloc = '?';
+    boardposloc = 0;
+    locrow = Word1;
+    locsearchflag = 0;
+}
+
+Location::Location(string name, char letter, int position)
+{
+    locname = name;
+    letterclueloc = toUpperChar(letter);
+    boardposloc = position;
+    locrow = Word1;
+    locsearchflag = 0;
+}
+
+ostream& operator<<(ostream& out, const Location& place)
+{
+    out << padText(place.locname, 14) << " -  ";
+    if (place.locsearchflag == 1)
+    {
+        out << "Searched";
+    }
+    else
+    {
+        out << "NOT Searched";
+    }
+    return out;
+}
+
+istream& operator>>(istream& in, Location& place)
+{
+    in >> place.locname >> place.letterclueloc >> place.boardposloc;
+    place.letterclueloc = toUpperChar(place.letterclueloc);
+    place.locrow = Word1;
+    place.locsearchflag = 0;
+    return in;
+}
+
+GameException::GameException(string text)
+{
+    message = text;
+}
+
+GameException::~GameException()
+{
+}
+
+string GameException::getMessage() const
+{
+    return message;
+}
+
+string GameException::getType() const
+{
+    return "Game Error";
+}
+
+int GameException::isWrongStep() const
+{
+    return 0;
+}
+
+int GameException::isWrongWord() const
+{
+    return 0;
+}
+
+void GameException::show() const
+{
+    cout << endl;
+    cout << "  !! ----------------------------------------------------------" << endl;
+    cout << "  !! " << getType() << " : " << message << endl;
+    cout << "  !! ----------------------------------------------------------" << endl;
+}
+
+FileException::FileException(string text) : GameException(text)
+{
+}
+
+string FileException::getType() const
+{
+    return "File Error";
+}
+
+InvalidInputException::InvalidInputException(string text) : GameException(text)
+{
+}
+
+string InvalidInputException::getType() const
+{
+    return "Invalid Input";
+}
+
+int InvalidInputException::isWrongStep() const
+{
+    return 1;
+}
+
+InvalidPositionException::InvalidPositionException(string text) : GameException(text)
+{
+}
+
+string InvalidPositionException::getType() const
+{
+    return "Invalid Position";
+}
+
+int InvalidPositionException::isWrongStep() const
+{
+    return 1;
+}
+
+SlotFilledException::SlotFilledException(string text) : GameException(text)
+{
+}
+
+string SlotFilledException::getType() const
+{
+    return "Slot Already Filled";
+}
+
+RackFullException::RackFullException(string text) : GameException(text)
+{
+}
+
+string RackFullException::getType() const
+{
+    return "Rack Full";
+}
+
+RackEmptyException::RackEmptyException(string text) : GameException(text)
+{
+}
+
+string RackEmptyException::getType() const
+{
+    return "Rack Empty";
+}
+
+IncompleteWordException::IncompleteWordException(string text) : GameException(text)
+{
+}
+
+string IncompleteWordException::getType() const
+{
+    return "Word Not Complete";
+}
+
+int IncompleteWordException::isWrongStep() const
+{
+    return 1;
+}
+
+InvalidWordException::InvalidWordException(string text) : GameException(text)
+{
+}
+
+string InvalidWordException::getType() const
+{
+    return "Wrong Word";
+}
+
+int InvalidWordException::isWrongWord() const
+{
+    return 1;
+}
+
+AccessDeniedException::AccessDeniedException(string text) : GameException(text)
+{
+}
+
+string AccessDeniedException::getType() const
+{
+    return "Access Denied";
+}
+
+int AccessDeniedException::isWrongStep() const
+{
+    return 1;
+}
+
+WrongAccusationException::WrongAccusationException(string text) : GameException(text)
+{
+}
+
+string WrongAccusationException::getType() const
+{
+    return "Wrong Accusation";
+}
+
+int WrongAccusationException::isWrongStep() const
+{
+    return 1;
+}
+
+TileRack::TileRack(string name, int size) : tiles(size), positions(size)
+{
+    rackname = name;
+    maxtiles = size;
+
+}
+
+TileRack::TileRack(const TileRack& other) : tiles(other.tiles), positions(other.positions)
+{
+    rackname = other.rackname;
+    maxtiles = other.maxtiles;
+
+}
+
+TileRack& TileRack::operator=(const TileRack& other)
+{
+    if (this != &other)
+    {
+        tiles = other.tiles;
+        positions = other.positions;
+        rackname = other.rackname;
+        maxtiles = other.maxtiles;
+
+    }
+    return *this;
+}
+
+TileRack::~TileRack()
+{
+}
+
+void TileRack::addTile(char letter, int position)
+{
+    int collected = tiles.getCount();
+
+    if (collected >= maxtiles)
+    {
+        throw RackFullException(rackname + " is full. It can only hold " + numberToText(maxtiles) + " letters.");
+    }
+
+    int alreadythere = 0;
+    for (int i = 0; i < collected; i++)
+    {
+        if (positions[i] == position)
+        {
+            alreadythere = 1;
+        }
+    }
+    if (alreadythere == 1)
+    {
+        return;
+    }
+
+    int index = 0;
+    for (int i = 0; i < collected; i++)
+    {
+        if (positions[i] < position)
+        {
+            index = index + 1;
+        }
+    }
+
+    Tile newtile(letter);
+    tiles.insertAt(index, newtile);
+    positions.insertAt(index, position);
+}
+
+char TileRack::removeLetter()
+{
+    int collected = tiles.getCount();
+
+    if (collected == 0)
+    {
+        throw RackEmptyException(rackname + " is empty, there is no letter to remove.");
+    }
+
+    int last = collected - 1;
+    char letter = tiles[last].tileletter;
+    tiles.removeAt(last);
+    positions.removeAt(last);
+    return letter;
+}
+
+void TileRack::clear()
+{
+    tiles.clear();
+    positions.clear();
+}
+
+int TileRack::getCount() const
+{
+    int collected = tiles.getCount();
+    return collected;
+}
+
+int TileRack::getMaxTiles() const
+{
+    return maxtiles;
+}
+
+int TileRack::isFull() const
+{
+    int answer = 0;
+    if (tiles.getCount() >= maxtiles)
+    {
+        answer = 1;
+    }
+    return answer;
+}
+
+int TileRack::isEmpty() const
+{
+    int answer = 0;
+    if (tiles.getCount() == 0)
+    {
+        answer = 1;
+    }
+    return answer;
+}
+
+string TileRack::getLetters() const
+{
+    string word = "";
+    int collected = tiles.getCount();
+    for (int i = 0; i < collected; i++)
+    {
+        word = word + tiles[i].tileletter;
+    }
+    return word;
+}
+
+string TileRack::getName() const
+{
+    return rackname;
+}
+
+void TileRack::display() const
+{
+    int collected = tiles.getCount();
+
+    cout << "  " << padText(rackname + ":", 14);
+
+    if (collected == 0)
+    {
+        cout << "(empty)";
+    }
+
+    for (int i = 0; i < collected; i++)
+    {
+        char letter = tiles[i].tileletter;
+        int position = positions[i];
+        cout << letter << "(" << position << ") ";
+    }
+
+    cout << "  [" << collected << " of " << maxtiles << "]" << endl;
+}
+
+TileRack TileRack::operator+(const TileRack& other) const
+{
+    int totalsize = maxtiles + other.maxtiles + 1;
+    TileRack merged("Merged Clue", totalsize);
+
+    for (int i = 0; i < tiles.getCount(); i++)
+    {
+        merged.tiles.add(tiles[i]);
+        merged.positions.add(positions[i]);
+    }
+
+    Tile spacetile(' ');
+    merged.tiles.add(spacetile);
+    merged.positions.add(0);
+
+    for (int i = 0; i < other.tiles.getCount(); i++)
+    {
+        merged.tiles.add(other.tiles[i]);
+        merged.positions.add(other.positions[i]);
+    }
+    return merged;
+}
+
+Scrabble::Scrabble()
+{
+    grid = new DynamicArray<Tile>[totalrows];
+
+    buildEmptyRows();
+
+    wordone = "";
+    wordtwo = "";
+
+    wordonesolved = 0;
+    wordtwosolved = 0;
+
+}
+
+Scrabble::Scrabble(const Scrabble& other)
+{
+    grid = new DynamicArray<Tile>[totalrows];
+    grid[0] = other.grid[0];
+    grid[1] = other.grid[1];
+    wordone = other.wordone;
+    wordtwo = other.wordtwo;
+    wordonesolved = other.wordonesolved;
+    wordtwosolved = other.wordtwosolved;
+
+}
+
+Scrabble& Scrabble::operator=(const Scrabble& other)
+{
+    if (this != &other)
+    {
+        grid[0] = other.grid[0];
+        grid[1] = other.grid[1];
+        wordone = other.wordone;
+        wordtwo = other.wordtwo;
+        wordonesolved = other.wordonesolved;
+        wordtwosolved = other.wordtwosolved;
+    }
+    return *this;
+}
+
+Scrabble::~Scrabble()
+{
+    delete[] grid;
+    grid = nullptr;
+
+}
+
+void Scrabble::buildEmptyRows()
+{
+    Tile emptytile;
+
+    grid[0].setCapacity(wordonesize);
+    for (int i = 0; i < wordonesize; i++)
+    {
+        grid[0].add(emptytile);
+    }
+
+    grid[1].setCapacity(wordtwosize);
+    for (int i = 0; i < wordtwosize; i++)
+    {
+        grid[1].add(emptytile);
+    }
+}
+
+void Scrabble::reset()
+{
+    buildEmptyRows();
+
+    wordone = "";
+    wordtwo = "";
+
+    wordonesolved = 0;
+    wordtwosolved = 0;
+}
+
+void Scrabble::loadWords(string first, string second)
+{
+    first = toUpperCase(trimText(first));
+    second = toUpperCase(trimText(second));
+
+    int firstsize = getLength(first);
+    int secondsize = getLength(second);
+
+    if (firstsize != wordonesize)
+    {
+        throw FileException("Word 1 '" + first + "' in clue.txt must have exactly 7 letters.");
+    }
+    if (secondsize != wordtwosize)
+    {
+        throw FileException("Word 2 '" + second + "' in clue.txt must have exactly 8 letters.");
+    }
+
+    wordone = first;
+    wordtwo = second;
+}
+
+void Scrabble::placeLetter(const Clue& clue)
+{
+    WordRow row = clue.cluerow;
+    int position = clue.clueposition;
+    int rowsize = grid[row].getCount();
+    int rownumber = row + 1;
+
+    if (position < 1 || position > rowsize)
+    {
+        throw InvalidPositionException("Position " + numberToText(position) +
+            " does not exist in Word " + numberToText(rownumber) + ".");
+    }
+
+    int slot = position - 1;
+
+    if (grid[row][slot].filled == 1)
+    {
+        throw SlotFilledException("Position " + numberToText(position) + " of Word " +
+            numberToText(rownumber) + " already has a letter.");
+    }
+
+    Tile newtile(clue.clueletter);
+    grid[row][slot] = newtile;
+}
+
+char Scrabble::revealLetter(WordRow row, int position) const
+{
+    int rowsize = grid[row].getCount();
+    if (position < 1 || position > rowsize)
+    {
+        throw InvalidPositionException("Position " + numberToText(position) + " is not on the board.");
+    }
+    int slot = position - 1;
+    char letter = grid[row][slot].tileletter;
+    return letter;
+}
+
+int Scrabble::isRowComplete(WordRow row) const
+{
+    int complete = 1;
+    int rowsize = grid[row].getCount();
+    for (int i = 0; i < rowsize; i++)
+    {
+        if (grid[row][i].filled == 0)
+        {
+            complete = 0;
+        }
+    }
+    return complete;
+}
+
+int Scrabble::checkWord(WordRow row, string guess)
+{
+    string target = wordone;
+    if (row == Word2)
+    {
+        target = wordtwo;
+    }
+
+    guess = toUpperCase(trimText(guess));
+    int guesssize = getLength(guess);
+    int targetsize = getLength(target);
+
+    int correct = 1;
+
+    if (guesssize != targetsize)
+    {
+        correct = 0;
+    }
+    else
+    {
+        for (int i = 0; i < guesssize; i++)
+        {
+            if (grid[row][i] != guess[i])
+            {
+                correct = 0;
+            }
+            if (guess[i] != target[i])
+            {
+                correct = 0;
+            }
+        }
+    }
+
+    if (correct == 1)
+    {
+        if (row == Word1)
+        {
+            wordonesolved = 1;
+        }
+        else
+        {
+            wordtwosolved = 1;
+        }
+    }
+    return correct;
+}
+
+int Scrabble::isSolved(WordRow row) const
+{
+    int solved = wordonesolved;
+    if (row == Word2)
+    {
+        solved = wordtwosolved;
+    }
+    return solved;
+}
+
+int Scrabble::bothSolved() const
+{
+    int answer = 0;
+    if (wordonesolved == 1 && wordtwosolved == 1)
+    {
+        answer = 1;
+    }
+    return answer;
+}
+
+string Scrabble::getWord(WordRow row) const
+{
+    string word = wordone;
+    if (row == Word2)
+    {
+        word = wordtwo;
+    }
+    return word;
+}
+
+string Scrabble::getBoardLetters(WordRow row) const
+{
+    string letters = "";
+    int rowsize = grid[row].getCount();
+    for (int i = 0; i < rowsize; i++)
+    {
+        if (grid[row][i].filled == 1)
+        {
+            letters = letters + grid[row][i].tileletter;
+        }
+        else
+        {
+            letters = letters + "_";
+        }
+    }
+    return letters;
+}
+
+int Scrabble::getRowSize(WordRow row) const
+{
+    int rowsize = grid[row].getCount();
+    return rowsize;
+}
+
+void Scrabble::displayBoard() const
+{
+    cout << *this;
+}
+
+ostream& operator<<(ostream& out, const Scrabble& board)
+{
+    out << endl;
+    out << "  +------------------- SCRABBLE BOARD -------------------" << endl;
+
+    for (int r = 0; r < 2; r++)
+    {
+        WordRow row = Word1;
+        if (r == 1)
+        {
+            row = Word2;
+        }
+        int rowsize = board.grid[r].getCount();
+
+        out << "     Word " << (r + 1) << ":  ";
+        for (int i = 0; i < rowsize; i++)
+        {
+            out << board.grid[r][i] << " ";
+        }
+
+        if (board.isSolved(row) == 1)
+        {
+            out << "  SOLVED";
+        }
+        else if (board.isRowComplete(row) == 1)
+        {
+            out << "  COMPLETE";
+        }
+        out << endl;
+
+        out << "      pos  :  ";
+        for (int i = 0; i < rowsize; i++)
+        {
+            out << " " << (i + 1) << "  ";
+        }
+        out << endl;
+    }
+
+    out << "  +------------------------------------------------------" << endl;
+    return out;
+}
+
+istream& operator>>(istream& in, Scrabble& board)
+{
+    string first, second;
+    in >> first >> second;
+    board.loadWords(first, second);
+    return in;
+}
+
+Cottage::Cottage() : places(totallocations)
+{
+}
+
+Cottage::Cottage(const Cottage& other) : places(totallocations)
+{
+    for (int i = 0; i < other.places.getCount(); i++)
+    {
+        Location* oldplace = other.places[i];
+        Location* newplace = new Location(*oldplace);
+        places.add(newplace);
+    }
+}
+
+Cottage& Cottage::operator=(const Cottage& other)
+{
+    if (this != &other)
+    {
+        clearLocations();
+        for (int i = 0; i < other.places.getCount(); i++)
+        {
+            Location* oldplace = other.places[i];
+            Location* newplace = new Location(*oldplace);
+            places.add(newplace);
+        }
+    }
+    return *this;
+}
+
+Cottage::~Cottage()
+{
+    clearLocations();
+
+}
+
+void Cottage::addLocation(Location* place)
+{
+    places.add(place);
+}
+
+void Cottage::clearLocations()
+{
+    for (int i = 0; i < places.getCount(); i++)
+    {
+        delete places[i];
+        places[i] = nullptr;
+    }
+    places.clear();
+}
+
+int Cottage::getLocationCount() const
+{
+    int total = places.getCount();
+    return total;
+}
+
+int Cottage::getMaxLocations() const
+{
+    return totallocations;
+}
+
+Location* Cottage::searchLocation(int index)
+{
+    if (index < 0 || index >= places.getCount())
+    {
+        throw InvalidInputException("There is no location number " + numberToText(index + 1) + ".");
+    }
+    Location* place = places[index];
+    return place;
+}
+
+int Cottage::isSearched(int index) const
+{
+    Location* place = places[index];
+    int searched = place->locsearchflag;
+    return searched;
+}
+
+void Cottage::markSearched(int index)
+{
+    Location* place = places[index];
+    place->locsearchflag = 1;
+}
+
+Clue Cottage::getClueFrom(int index) const
+{
+    Location* place = places[index];
+    Clue clue(place->letterclueloc, place->boardposloc, place->locrow);
+    return clue;
+}
+
+void Cottage::displayLocations() const
+{
+    cout << endl;
+    cout << "  ==================== LOCATION MENU ====================" << endl;
+    for (int i = 0; i < places.getCount(); i++)
+    {
+        Location* place = places[i];
+        cout << "     [" << (i + 1) << "] " << *place << endl;
+    }
+    cout << "     [0] Go back" << endl;
+    cout << "  =======================================================" << endl;
+}
+
+Character::Character(string name, string role, string nation)
+{
+    charactername = name;
+    characterrole = role;
+    nationality = nation;
+    isculprit = 0;
+    interviewed = 0;
+}
+
+Character::~Character()
+{
+}
+
+void Character::showBasicInfo() const
+{
+    printLine('-');
+    cout << "  |  Name        : " << charactername << endl;
+    cout << "  |  Role        : " << characterrole << endl;
+    cout << "  |  Nationality : " << nationality << endl;
+}
+
+string Character::getName() const
+{
+    return charactername;
+}
+
+string Character::getRole() const
+{
+    return characterrole;
+}
+
+string Character::getNationality() const
+{
+    return nationality;
+}
+
+int Character::getIsCulprit() const
+{
+    return isculprit;
+}
+
+int Character::isInterviewed() const
+{
+    return interviewed;
+}
+
+void Character::setName(string name)
+{
+    charactername = name;
+}
+
+void Character::setRole(string role)
+{
+    characterrole = role;
+}
+
+void Character::setNationality(string nation)
+{
+    nationality = nation;
+}
+
+void Character::setInterviewed(int value)
+{
+    interviewed = value;
+}
+
+int Character::canBeInterviewed(int credibility) const
+{
+    int needed = getRequiredCredibility();
+    int answer = 0;
+    if (credibility >= needed)
+    {
+        answer = 1;
+    }
+    return answer;
+}
+
+ostream& operator<<(ostream& out, const Character& person)
+{
+    out << person.charactername << " (" << person.characterrole << ")";
+    return out;
+}
+
+istream& operator>>(istream& in, Character& person)
+{
+    in >> person.charactername >> person.characterrole >> person.nationality;
+    return in;
+}
+
+Victim::Victim(string name, string role, string nation) : Character(name, role, nation)
+{
+    cluerowchar = Word2;
+    lettercluechar = '?';
+    boardposchar = 0;
+}
+
+Victim::~Victim()
+{
+}
+
+void Victim::display() const
+{
+    showBasicInfo();
+    cout << "  |  Status      : Victim (not a suspect)" << endl;
+    cout << "  |  Talks only  : if your credibility is " << getRequiredCredibility() << " or more" << endl;
+    printLine('-');
+}
+
+Clue Victim::giveClue() const
+{
+    Clue clue(lettercluechar, boardposchar, cluerowchar);
+    return clue;
+}
+
+void Victim::setClue(char letter, int position)
+{
+    lettercluechar = toUpperChar(letter);
+    boardposchar = position;
+}
+
+int Victim::getRequiredCredibility() const
+{
+    return 80;
+}
+
+int Victim::isSuspect() const
+{
+    return 0;
+}
+
+string Victim::speak() const
+{
+    return "My locker... years of documents, gone! Please find who did this.";
+}
+
+Detective::Detective() : Character("Detective", "Detective", "Malay"),
+rackone("Word 1 Rack", 7), racktwo("Word 2 Rack", 8)
+{
+    credibility = 100;
+    turns = 0;
+}
+
+Detective::Detective(const Detective& other) : Character(other),
+rackone(other.rackone), racktwo(other.racktwo)
+{
+    credibility = other.credibility;
+    turns = other.turns;
+}
+
+Detective& Detective::operator=(const Detective& other)
+{
+    if (this != &other)
+    {
+        Character::operator=(other);
+        credibility = other.credibility;
+        turns = other.turns;
+        rackone = other.rackone;
+        racktwo = other.racktwo;
+    }
+    return *this;
+}
+
+Detective::~Detective()
+{
+}
+
+void Detective::resetForNewGame(string name, int startcredibility)
+{
+    charactername = name;
+    credibility = startcredibility;
+    turns = 0;
+    rackone.clear();
+    racktwo.clear();
+}
+
+int Detective::getCredibility() const
+{
+    return credibility;
+}
+
+void Detective::setCredibility(int value)
+{
+    if (value < 0)
+    {
+        value = 0;
+    }
+    credibility = value;
+}
+
+void Detective::reduceCredibility(int amount)
+{
+    int newvalue = credibility - amount;
+    setCredibility(newvalue);
+}
+
+int Detective::getTurns() const
+{
+    return turns;
+}
+
+void Detective::setTurns(int value)
+{
+    if (value < 0)
+    {
+        value = 0;
+    }
+    turns = value;
+}
+
+TileRack& Detective::getRackOne()
+{
+    return rackone;
+}
+
+TileRack& Detective::getRackTwo()
+{
+    return racktwo;
+}
+
+void Detective::showRacks() const
+{
+    rackone.display();
+    racktwo.display();
+}
+
+void Detective::display() const
+{
+    showBasicInfo();
+    cout << "  |  Credibility : " << credibility << endl;
+    cout << "  |  Turns used  : " << turns << endl;
+    printLine('-');
+    showRacks();
+}
+
+Clue Detective::giveClue() const
+{
+    throw InvalidInputException("The detective collects clues, he does not give them.");
+}
+
+void Detective::setClue(char letter, int position)
+{
+}
+
+int Detective::getRequiredCredibility() const
+{
+    return 0;
+}
+
+int Detective::isSuspect() const
+{
+    return 0;
+}
+
+string Detective::speak() const
+{
+    return "I ask the questions around here.";
+}
+
+Suspect::Suspect(string name, string role, string nation) : Character(name, role, nation)
+{
+}
+
+Suspect::~Suspect()
+{
+}
+
+int Suspect::isSuspect() const
+{
+    return 1;
+}
+
+BusinessRelations::BusinessRelations(string name, string role, string nation) : Suspect(name, role, nation)
+{
+}
+
+BusinessRelations::~BusinessRelations()
+{
+}
+
+string BusinessRelations::getRelation() const
+{
+    return "Business Relation";
+}
+
+HouseHelp::HouseHelp(string name, string role, string nation) : Suspect(name, role, nation)
+{
+}
+
+HouseHelp::~HouseHelp()
+{
+}
+
+string HouseHelp::getRelation() const
+{
+    return "House Help";
+}
+
+CloseRelations::CloseRelations(string name, string role, string nation) : Suspect(name, role, nation)
+{
+}
+
+CloseRelations::~CloseRelations()
+{
+}
+
+string CloseRelations::getRelation() const
+{
+    return "Close Relation";
+}
+
+Partner::Partner(string name, string role, string nation)
+    : Suspect(name, role, nation), BusinessRelations(name, role, nation)
+{
+    cluerowchar = Word2;
+    lettercluechar = '?';
+    boardposchar = 0;
+}
+
+Partner::~Partner()
+{
+}
+
+void Partner::display() const
+{
+    showBasicInfo();
+    cout << "  |  Group       : " << getRelation() << endl;
+    cout << "  |  Talks only  : if your credibility is " << getRequiredCredibility() << " or more" << endl;
+    printLine('-');
+}
+
+Clue Partner::giveClue() const
+{
+    Clue clue(lettercluechar, boardposchar, cluerowchar);
+    return clue;
+}
+
+void Partner::setClue(char letter, int position)
+{
+    lettercluechar = toUpperChar(letter);
+    boardposchar = position;
+}
+
+int Partner::getRequiredCredibility() const
+{
+    return 50;
+}
+
+string Partner::speak() const
+{
+    return "Our business was doing fine. Why would I risk all of that?";
+}
+
+PA::PA(string name, string role, string nation)
+    : Suspect(name, role, nation),
+    BusinessRelations(name, role, nation),
+    CloseRelations(name, role, nation)
+{
+    cluerowchar = Word2;
+    lettercluechar = '?';
+    boardposchar = 0;
+}
+
+PA::~PA()
+{
+}
+
+string PA::getRelation() const
+{
+    return "Business + Close Relation";
+}
+
+void PA::display() const
+{
+    showBasicInfo();
+    cout << "  |  Group       : " << getRelation() << endl;
+    cout << "  |  Note        : Right hand of the owner, knows his secrets" << endl;
+    cout << "  |  Talks only  : if your credibility is " << getRequiredCredibility() << " or more" << endl;
+    printLine('-');
+}
+
+Clue PA::giveClue() const
+{
+    Clue clue(lettercluechar, boardposchar, cluerowchar);
+    return clue;
+}
+
+void PA::setClue(char letter, int position)
+{
+    lettercluechar = toUpperChar(letter);
+    boardposchar = position;
+}
+
+int PA::getRequiredCredibility() const
+{
+    return 35;
+}
+
+string PA::speak() const
+{
+    return "I know every secret of this house. That is exactly why I called you.";
+}
+
+Cook::Cook(string name, string role, string nation) : HouseHelp(name, role, nation)
+{
+    cluerowchar = Word2;
+    lettercluechar = '?';
+    boardposchar = 0;
+}
+
+Cook::~Cook()
+{
+}
+
+void Cook::display() const
+{
+    showBasicInfo();
+    cout << "  |  Group       : " << getRelation() << endl;
+    cout << "  |  Talks       : any time" << endl;
+    printLine('-');
+}
+
+Clue Cook::giveClue() const
+{
+    Clue clue(lettercluechar, boardposchar, cluerowchar);
+    return clue;
+}
+
+void Cook::setClue(char letter, int position)
+{
+    lettercluechar = toUpperChar(letter);
+    boardposchar = position;
+}
+
+int Cook::getRequiredCredibility() const
+{
+    return 0;
+}
+
+string Cook::speak() const
+{
+    return "I was stirring the pasta all night, the kitchen never rests at a party!";
+}
+
+Guard::Guard(string name, string role, string nation) : HouseHelp(name, role, nation)
+{
+    cluerowchar = Word2;
+    lettercluechar = '?';
+    boardposchar = 0;
+}
+
+Guard::~Guard()
+{
+}
+
+void Guard::display() const
+{
+    showBasicInfo();
+    cout << "  |  Group       : " << getRelation() << endl;
+    cout << "  |  Talks       : any time" << endl;
+    printLine('-');
+}
+
+Clue Guard::giveClue() const
+{
+    Clue clue(lettercluechar, boardposchar, cluerowchar);
+    return clue;
+}
+
+void Guard::setClue(char letter, int position)
+{
+    lettercluechar = toUpperChar(letter);
+    boardposchar = position;
+}
+
+int Guard::getRequiredCredibility() const
+{
+    return 0;
+}
+
+string Guard::speak() const
+{
+    return "Nobody crossed the gate without me seeing them. Well... almost nobody.";
+}
+
+Servant::Servant(string name, string role, string nation) : HouseHelp(name, role, nation)
+{
+    cluerowchar = Word2;
+    lettercluechar = '?';
+    boardposchar = 0;
+}
+
+Servant::~Servant()
+{
+}
+
+void Servant::display() const
+{
+    showBasicInfo();
+    cout << "  |  Group       : " << getRelation() << endl;
+    cout << "  |  Talks       : any time" << endl;
+    printLine('-');
+}
+
+Clue Servant::giveClue() const
+{
+    Clue clue(lettercluechar, boardposchar, cluerowchar);
+    return clue;
+}
+
+void Servant::setClue(char letter, int position)
+{
+    lettercluechar = toUpperChar(letter);
+    boardposchar = position;
+}
+
+int Servant::getRequiredCredibility() const
+{
+    return 0;
+}
+
+string Servant::speak() const
+{
+    return "I only cleaned the rooms upstairs, sir. I never touch anything valuable.";
+}
+
+Child::Child(string name, string role, string nation)
+    : Suspect(name, role, nation), CloseRelations(name, role, nation)
+{
+    cluerowchar = Word2;
+    lettercluechar = '?';
+    boardposchar = 0;
+}
+
+Child::~Child()
+{
+}
+
+void Child::display() const
+{
+    showBasicInfo();
+    cout << "  |  Group       : " << getRelation() << endl;
+    cout << "  |  Note        : Teenager (15-19), very panicked" << endl;
+    cout << "  |  Talks only  : if your credibility is " << getRequiredCredibility() << " or more" << endl;
+    printLine('-');
+}
+
+Clue Child::giveClue() const
+{
+    Clue clue(lettercluechar, boardposchar, cluerowchar);
+    return clue;
+}
+
+void Child::setClue(char letter, int position)
+{
+    lettercluechar = toUpperChar(letter);
+    boardposchar = position;
+}
+
+int Child::getRequiredCredibility() const
+{
+    return 75;
+}
+
+string Child::speak() const
+{
+    return "W-why me? I was in my room with my headphones on the whole time!";
+}
+
+LeaderBoard::LeaderBoard(string file)
+{
+    filename = file;
+}
+
+void LeaderBoard::addScore(string detectivename, string result, int credibility,
+    int turnsleft, string culprit, string date)
+{
+    int hasheader = 0;
+    ifstream checkfile(filename);
+    if (checkfile.is_open())
+    {
+        string firstline = "";
+        getline(checkfile, firstline);
+        if (trimText(firstline) != "")
+        {
+            hasheader = 1;
+        }
+        checkfile.close();
+    }
+
+    ofstream file(filename, ios::app);
+
+    if (!file.is_open())
+    {
+        throw FileException("Could not open " + filename + " to save your score.");
+    }
+
+    if (hasheader == 0)
+    {
+        file << "Detective|Result|Credibility|Turns_Left|Culprit|Date" << endl;
+    }
+
+    file << detectivename << "|" << result << "|" << credibility << "|"
+        << twoDigits(turnsleft) << "|" << spaceToUnderscore(culprit) << "|" << date << endl;
+
+    file.close();
+}
+
+void LeaderBoard::display() const
+{
+    ifstream file(filename);
+
+    if (!file.is_open())
+    {
+        throw FileException(filename + " was not found. Finish one game and it will be created.");
+    }
+
+    clearScreen();
+    printLine('=');
+    cout << "  |                LEADER / SCORE BOARD" << endl;
+    printLine('=');
+
+    string line;
+    int linenumber = 0;
+    int games = 0;
+    while (getline(file, line))
+    {
+        line = trimText(line);
+        if (line == "")
+        {
+            continue;
+        }
+
+        string parts[6];
+        int found = splitLine(line, parts, 6);
+        if (found != 6)
+        {
+            continue;
+        }
+
+        cout << "  |  " << padText(parts[0], 15) << padText(parts[1], 7) << padText(parts[2], 12)
+            << padText(parts[3], 11) << padText(parts[4], 11) << parts[5] << endl;
+
+        if (linenumber == 0)
+        {
+            printLine('-');
+        }
+        else
+        {
+            games = games + 1;
+        }
+        linenumber = linenumber + 1;
+    }
+
+    file.close();
+
+    printLine('=');
+    if (games == 0)
+    {
+        cout << "  No games played yet. Be the first detective on the board!" << endl;
+    }
+    else
+    {
+        cout << "  Total games recorded: " << games << endl;
+    }
+}
+
+string LeaderBoard::getFileName() const
+{
+    return filename;
+}
+
+GameEngine* GameEngine::instance = nullptr;
+
+GameEngine::GameEngine() : detective(), cottage(), scrabble(),
+cluerack("Merged Clue", 16), people(totalpeople)
+{
+    maxturns = defaultmaxturns;
+    startcredibility = defaultcredibility;
+    wrongturnpenalty = defaultwrongturn;
+    wrongwordpenalty = defaultwrongword;
+    wincondition = "Accuse Correct Culprit";
+    losecondition = "Credibility Zero Or Turns Exhausted";
+
+    leaderboard = nullptr;
+    state = Menu;
+    culpritindex = -1;
+    culpritrole = "";
+    pendingrow = -1;
+    endreason = "";
+}
+
+GameEngine::~GameEngine()
+{
+    clearPeople();
+}
+
+GameEngine* GameEngine::getInstance()
+{
+    if (instance == nullptr)
+    {
+        instance = new GameEngine();
+    }
+    return instance;
+}
+
+void GameEngine::destroyInstance()
+{
+    delete instance;
+    instance = nullptr;
+}
+
+void GameEngine::setLeaderBoard(LeaderBoard* board)
+{
+    leaderboard = board;
+}
+
+GameState GameEngine::getState() const
+{
+    return state;
+}
+
+void GameEngine::clearPeople()
+{
+    for (int i = 0; i < people.getCount(); i++)
+    {
+        delete people[i];
+        people[i] = nullptr;
+    }
+    people.clear();
+}
+
+void GameEngine::showTitle()
+{
+    cout << endl;
+    printLine('=');
+    cout << "  |" << endl;
+    cout << "  |          T H E     L O C K E R     H E I S T" << endl;
+    cout << "  |         ~ a detective mystery in seven rooms ~" << endl;
+    cout << "  |" << endl;
+    printLine('=');
+    cout << "  |  A wealthy business owner threw a party at his cottage." << endl;
+    cout << "  |  Behind a bookshelf in the study, his secret locker was" << endl;
+    cout << "  |  robbed. Eight people were in the house that night, and" << endl;
+    cout << "  |  one of them is the CULPRIT. You are the detective." << endl;
+    cout << "  |  Search rooms, question people, solve two words, and" << endl;
+    cout << "  |  name the thief before your credibility runs out." << endl;
+    printLine('=');
+    pauseScreen();
+    clearScreen();
+}
+
+void GameEngine::showAbout()
+{
+    ifstream file("about.txt");
+
+    if (!file.is_open())
+    {
+        throw FileException("about.txt was not found. Keep it in the same folder as the .cpp files.");
+    }
+
+    clearScreen();
+
+    string line;
+    while (getline(file, line))
+    {
+        cout << "  " << line << endl;
+    }
+
+    file.close();
+}
+
+void GameEngine::showRules()
+{
+    clearScreen();
+    loadRules();
+
+    printLine('=');
+    cout << "  |                RULES OF THE LOCKER HEIST" << endl;
+    printLine('=');
+    cout << "  |  Max Turns            : " << maxturns << endl;
+    cout << "  |  Starting Credibility : " << startcredibility << endl;
+    cout << "  |  Every Wrong Turn     : -" << wrongturnpenalty << " credibility" << endl;
+    cout << "  |  Every Wrong Word     : -" << wrongwordpenalty << " credibility" << endl;
+    cout << "  |  Win Condition        : " << wincondition << endl;
+    cout << "  |  Lose Condition       : " << losecondition << endl;
+    printLine('-');
+    cout << "  |  WHO WILL TALK TO YOU?" << endl;
+    cout << "  |    Cook, Guard, Servant  : any time" << endl;
+    cout << "  |    PA                    : credibility 35 or more" << endl;
+    cout << "  |    Partner 1, Partner 2  : credibility 50 or more" << endl;
+    cout << "  |    Owner's Child         : credibility 75 or more" << endl;
+    cout << "  |    Business Owner        : credibility 80 or more" << endl;
+    printLine('-');
+    cout << "  |  HOW TO PLAY" << endl;
+    cout << "  |    - Each location gives 1 letter of Word 1 (7 letters)." << endl;
+    cout << "  |    - Each person gives 1 letter of Word 2 (8 letters)." << endl;
+    cout << "  |    - Fill a row completely, then type the word." << endl;
+    cout << "  |    - Both words together point to the culprit's role." << endl;
+    cout << "  |    - Viewing the board is free, everything else uses a turn." << endl;
+    printLine('=');
+}
+
+void GameEngine::loadRules()
+{
+    maxturns = defaultmaxturns;
+    startcredibility = defaultcredibility;
+    wrongturnpenalty = defaultwrongturn;
+    wrongwordpenalty = defaultwrongword;
+    wincondition = "Accuse Correct Culprit";
+    losecondition = "Credibility Zero Or Turns Exhausted";
+
+    ifstream file("rules.txt");
+    if (!file.is_open())
+    {
+        cout << "  (rules.txt not found, so the default rules are being used)" << endl;
+        return;
+    }
+
+    int broken = 0;
+    string line;
+    while (getline(file, line))
+    {
+        line = trimText(line);
+        if (line == "")
+        {
+            continue;
+        }
+
+        string key = "";
+        string value = "";
+        int foundequals = 0;
+        int size = getLength(line);
+        for (int i = 0; i < size; i++)
+        {
+            if (line[i] == '=' && foundequals == 0)
+            {
+                foundequals = 1;
+            }
+            else if (foundequals == 0)
+            {
+                key = key + line[i];
+            }
+            else
+            {
+                value = value + line[i];
+            }
+        }
+
+        if (foundequals == 0)
+        {
+            broken = 1;
+            continue;
+        }
+
+        key = spaceToUnderscore(trimText(key));
+        value = trimText(value);
+
+        if (getLength(value) > 0 && value[0] == '-')
+        {
+            string withoutminus = "";
+            for (int i = 1; i < getLength(value); i++)
+            {
+                withoutminus = withoutminus + value[i];
+            }
+            value = withoutminus;
+        }
+
+        if (key == "Win_Condition")
+        {
+            wincondition = underscoreToSpace(value);
+        }
+        else if (key == "Lose_Condition")
+        {
+            losecondition = underscoreToSpace(value);
+        }
+        else if (isNumber(value) == 0)
+        {
+            broken = 1;
+        }
+        else if (key == "Max_Turns")
+        {
+            maxturns = textToNumber(value);
+        }
+        else if (key == "Starting_Credibility")
+        {
+            startcredibility = textToNumber(value);
+        }
+        else if (key == "Every_Wrong_Turn")
+        {
+            wrongturnpenalty = textToNumber(value);
+        }
+        else if (key == "Every_Wrong_Word")
+        {
+            wrongwordpenalty = textToNumber(value);
+        }
+    }
+
+    file.close();
+
+    if (broken == 1 || maxturns <= 0 || startcredibility <= 0)
+    {
+        cout << "  (rules.txt looks corrupted, so the default rules are being used)" << endl;
+        maxturns = defaultmaxturns;
+        startcredibility = defaultcredibility;
+        wrongturnpenalty = defaultwrongturn;
+        wrongwordpenalty = defaultwrongword;
+    }
+}
+
+void GameEngine::loadClueFile()
+{
+    ifstream file("clue.txt");
+
+    if (!file.is_open())
+    {
+        throw FileException("clue.txt was not found. Keep it in the same folder as the .cpp files.");
+    }
+
+    string line;
+    getline(file, line);
+
+    int loaded = 0;
+    while (getline(file, line))
+    {
+        line = trimText(line);
+        if (line == "")
+        {
+            continue;
+        }
+        if (loaded >= totalprofiles)
+        {
+            throw FileException("clue.txt has more than 7 culprit profiles.");
+        }
+
+        string parts[5];
+        int found = splitLine(line, parts, 5);
+        if (found != 3)
+        {
+            throw FileException("clue.txt is corrupted near this line: " + line);
+        }
+
+        profileroles[loaded] = parts[0];
+        profilewordone[loaded] = toUpperCase(parts[1]);
+        profilewordtwo[loaded] = toUpperCase(parts[2]);
+        loaded = loaded + 1;
+    }
+
+    file.close();
+
+    if (loaded != totalprofiles)
+    {
+        throw FileException("clue.txt must have 7 culprit profiles, but it has " + numberToText(loaded) + ".");
+    }
+}
+
+Character* GameEngine::createCharacter(string name, string role, string nation)
+{
+    Character* person = nullptr;
+
+    if (role == "Victim")
+    {
+        person = new Victim(name, role, nation);
+    }
+    else if (role == "Cook")
+    {
+        person = new Cook(name, role, nation);
+    }
+    else if (role == "Guard")
+    {
+        person = new Guard(name, role, nation);
+    }
+    else if (role == "Servant")
+    {
+        person = new Servant(name, role, nation);
+    }
+    else if (role == "Child")
+    {
+        person = new Child(name, role, nation);
+    }
+    else if (role == "Partner 1" || role == "Partner 2")
+    {
+        person = new Partner(name, role, nation);
+    }
+    else if (role == "PA")
+    {
+        person = new PA(name, role, nation);
+    }
+    else
+    {
+        throw FileException("characters.txt has an unknown role: " + role);
+    }
+    return person;
+}
+
+void GameEngine::loadCharacters(int column)
+{
+    ifstream file("characters.txt");
+
+    if (!file.is_open())
+    {
+        throw FileException("characters.txt was not found. Keep it in the same folder as the .cpp files.");
+    }
+
+    clearPeople();
+    culpritindex = -1;
+
+    string line;
+    getline(file, line);
+    int linenumber = 1;
+
+    while (getline(file, line))
+    {
+        linenumber = linenumber + 1;
+        line = trimText(line);
+        if (line == "")
+        {
+            continue;
+        }
+        if (people.getCount() >= totalpeople)
+        {
+            throw FileException("characters.txt has more than 8 people.");
+        }
+
+        string parts[15];
+        int found = splitLine(line, parts, 15);
+        if (found != 12)
+        {
+            throw FileException("characters.txt line " + numberToText(linenumber) + " should have 12 columns.");
+        }
+        if (isNumber(parts[3]) == 0)
+        {
+            throw FileException("characters.txt line " + numberToText(linenumber) + " has a bad W2Pos value.");
+        }
+
+        string lettertext = parts[4 + column];
+        if (getLength(lettertext) != 1)
+        {
+            throw FileException("characters.txt line " + numberToText(linenumber) + " has a bad letter.");
+        }
+
+        Character* person = createCharacter(parts[0], parts[1], parts[2]);
+        int position = textToNumber(parts[3]);
+        person->setClue(lettertext[0], position);
+
+        if (parts[1] == culpritrole)
+        {
+            person->isculprit = 1;
+            culpritindex = people.getCount();
+        }
+        people.add(person);
+    }
+
+    file.close();
+
+    if (people.getCount() != totalpeople)
+    {
+        throw FileException("characters.txt must have 8 people, but it has " + numberToText(people.getCount()) + ".");
+    }
+    if (culpritindex == -1)
+    {
+        throw FileException("Nobody in characters.txt has the role '" + culpritrole + "'.");
+    }
+}
+
+void GameEngine::loadLocations(int column)
+{
+    ifstream file("locations.txt");
+
+    if (!file.is_open())
+    {
+        throw FileException("locations.txt was not found. Keep it in the same folder as the .cpp files.");
+    }
+
+    cottage.clearLocations();
+
+    string line;
+    getline(file, line);
+    int linenumber = 1;
+
+    while (getline(file, line))
+    {
+        linenumber = linenumber + 1;
+        line = trimText(line);
+        if (line == "")
+        {
+            continue;
+        }
+        if (cottage.getLocationCount() >= cottage.getMaxLocations())
+        {
+            throw FileException("locations.txt has more than 7 locations.");
+        }
+
+        string parts[12];
+        int found = splitLine(line, parts, 12);
+        if (found != 9)
+        {
+            throw FileException("locations.txt line " + numberToText(linenumber) + " should have 9 columns.");
+        }
+        if (isNumber(parts[1]) == 0)
+        {
+            throw FileException("locations.txt line " + numberToText(linenumber) + " has a bad W1Pos value.");
+        }
+
+        string lettertext = parts[2 + column];
+        if (getLength(lettertext) != 1)
+        {
+            throw FileException("locations.txt line " + numberToText(linenumber) + " has a bad letter.");
+        }
+
+        string roomname = underscoreToSpace(parts[0]);
+        int position = textToNumber(parts[1]);
+        Location* place = new Location(roomname, lettertext[0], position);
+        cottage.addLocation(place);
+    }
+
+    file.close();
+
+    if (cottage.getLocationCount() != cottage.getMaxLocations())
+    {
+        throw FileException("locations.txt must have 7 locations, but it has " +
+            numberToText(cottage.getLocationCount()) + ".");
+    }
+}
+
+void GameEngine::verifyWords(int column)
+{
+    string built = "???????";
+    for (int i = 0; i < cottage.getLocationCount(); i++)
+    {
+        Clue clue = cottage.getClueFrom(i);
+        if (clue.clueposition >= 1 && clue.clueposition <= 7)
+        {
+            built[clue.clueposition - 1] = clue.clueletter;
+        }
+    }
+    if (built != profilewordone[column])
+    {
+        throw FileException("locations.txt letters spell " + built + " but clue.txt says " +
+            profilewordone[column] + ".");
+    }
+
+    built = "????????";
+    for (int i = 0; i < people.getCount(); i++)
+    {
+        Clue clue = people[i]->giveClue();
+        if (clue.clueposition >= 1 && clue.clueposition <= 8)
+        {
+            built[clue.clueposition - 1] = clue.clueletter;
+        }
+    }
+    if (built != profilewordtwo[column])
+    {
+        throw FileException("characters.txt letters spell " + built + " but clue.txt says " +
+            profilewordtwo[column] + ".");
+    }
+}
+
+string GameEngine::findRoleInClueFile(string first, string second) const
+{
+    ifstream file("clue.txt");
+
+    if (!file.is_open())
+    {
+        throw FileException("clue.txt was not found while revealing the culprit.");
+    }
+
+    string line;
+    getline(file, line);
+    string role = "";
+    while (getline(file, line))
+    {
+        string parts[5];
+        int found = splitLine(line, parts, 5);
+        if (found == 3)
+        {
+            if (toUpperCase(parts[1]) == first && toUpperCase(parts[2]) == second)
+            {
+                role = parts[0];
+            }
+        }
+    }
+
+    file.close();
+
+    if (role == "")
+    {
+        throw FileException("These two words were not found in clue.txt.");
+    }
+    return role;
+}
+
+void GameEngine::runMainMenu()
+{
+    printLine('=');
+    cout << "  |              THE LOCKER HEIST  -  MAIN MENU" << endl;
+    printLine('=');
+    cout << "  |" << endl;
+    cout << "  |      [1]  New Game" << endl;
+    cout << "  |      [2]  View Leader / Score Board" << endl;
+    cout << "  |      [3]  About" << endl;
+    cout << "  |      [4]  Rules" << endl;
+    cout << "  |      [5]  Exit" << endl;
+    cout << "  |" << endl;
+    printLine('=');
+    cout << "  Choice: ";
+
+    int choice = readMenuNumber(1, 5);
+
+    switch (choice)
+    {
+    case NewGame:
+        startNewGame();
+        break;
+
+    case ScoreBoard:
+        if (leaderboard == nullptr)
+        {
+            throw FileException("No leader board has been connected to the game.");
+        }
+        leaderboard->display();
+        pauseScreen();
+        clearScreen();
+        break;
+
+    case About:
+        showAbout();
+        pauseScreen();
+        clearScreen();
+        break;
+
+    case Rules:
+        showRules();
+        pauseScreen();
+        clearScreen();
+        break;
+
+    case Quit:
+        state = Exit;
+        break;
+    }
+}
+
+void GameEngine::startNewGame()
+{
+    clearScreen();
+    printLine('=');
+    cout << "  |              THE LOCKER HEIST  -  NEW GAME" << endl;
+    printLine('=');
+
+    string name = "";
+    int namedone = 0;
+    while (namedone == 0)
+    {
+        cout << "  Enter detective name (use _ or . instead of spaces): ";
+        name = readLine();
+
+        if (cin.eof())
+        {
+            state = Exit;
+            return;
+        }
+
+        int hasspace = 0;
+        for (int i = 0; i < getLength(name); i++)
+        {
+            if (name[i] == ' ')
+            {
+                hasspace = 1;
+            }
+        }
+
+        if (name == "")
+        {
+            cout << "  The name cannot be empty. Try again." << endl;
+        }
+        else if (hasspace == 1)
+        {
+            cout << "  No spaces please! Write Agent_007 or Insp.Jamshaid instead." << endl;
+        }
+        else
+        {
+            namedone = 1;
+        }
+    }
+
+    loadRules();
+    loadClueFile();
+
+    int column = rand() % totalprofiles;
+    culpritrole = profileroles[column];
+
+    loadCharacters(column);
+    loadLocations(column);
+    verifyWords(column);
+
+    scrabble.reset();
+    scrabble.loadWords(profilewordone[column], profilewordtwo[column]);
+
+    detective.resetForNewGame(name, startcredibility);
+    cluerack.clear();
+    pendingrow = -1;
+    endreason = "";
+    state = Playing;
+
+    printLine('-');
+    cout << "  |  Welcome, Detective " << name << "." << endl;
+    cout << "  |  A culprit has been secretly chosen. The game begins!" << endl;
+    printLine('=');
+    scrabble.displayBoard();
+}
+
+void GameEngine::showStatus()
+{
+    cout << endl;
+    cout << "  Detective: " << detective.getName()
+        << "  |  Credibility: " << detective.getCredibility()
+        << "  |  Turns used: " << detective.getTurns() << "/" << maxturns << endl;
+    detective.showRacks();
+}
+
+void GameEngine::showGameMenu()
+{
+    cout << endl;
+    cout << "  ===================== GAME MENU =====================" << endl;
+    cout << "     [1] Visit a Location" << endl;
+    cout << "     [2] Interview a Person" << endl;
+    cout << "     [3] View Scrabble Board  (free - no turn)" << endl;
+    cout << "     [4] Form a Word" << endl;
+    cout << "     [5] Accuse a Suspect" << endl;
+    cout << "     [6] Quit" << endl;
+    cout << "  =====================================================" << endl;
+}
+
+int GameEngine::readMenuNumber(int lowest, int highest)
+{
+    string input = readLine();
+
+    if (isNumber(input) == 0)
+    {
+        throw InvalidInputException("'" + input + "' is not a number.");
+    }
+
+    int number = textToNumber(input);
+    if (number < lowest || number > highest)
+    {
+        throw InvalidInputException("Please pick a number from " + numberToText(lowest) +
+            " to " + numberToText(highest) + ".");
+    }
+    return number;
+}
+
+int GameEngine::readYesNo()
+{
+    string answer = toUpperCase(readLine());
+    int result = 0;
+
+    if (answer == "Y" || answer == "YES")
+    {
+        result = 1;
+    }
+    else if (answer == "N" || answer == "NO")
+    {
+        result = 0;
+    }
+    else
+    {
+        throw InvalidInputException("Please answer with Y or N only.");
+    }
+    return result;
+}
+
+void GameEngine::countTurn()
+{
+    int newturns = detective.getTurns() + 1;
+    detective.setTurns(newturns);
+}
+
+void GameEngine::checkGameOver()
+{
+    if (state != Playing)
+    {
+        return;
+    }
+    if (detective.getCredibility() <= 0)
+    {
+        state = Lost;
+        endreason = "Your credibility dropped to zero. Nobody trusts you anymore.";
+    }
+    else if (detective.getTurns() >= maxturns)
+    {
+        state = Lost;
+        endreason = "You ran out of turns. The culprit slipped away.";
+    }
+}
+
+void GameEngine::playTurn()
+{
+    if (pendingrow != -1)
+    {
+        WordRow row = Word1;
+        if (pendingrow == 1)
+        {
+            row = Word2;
+        }
+        cout << endl;
+        cout << "  Try Word " << (pendingrow + 1) << " again." << endl;
+        formWordForRow(row);
+        checkGameOver();
+        return;
+    }
+
+    showStatus();
+    showGameMenu();
+    cout << endl;
+    cout << "  --- TURN " << (detective.getTurns() + 1) << " ---" << endl;
+    cout << "  Choice: ";
+
+    int choice = readMenuNumber(1, 6);
+    switch (choice)
+    {
+    case 1:
+        visitLocation();
+        break;
+    case 2:
+        interviewPerson();
+        break;
+    case 3:
+        scrabble.displayBoard();
+        break;
+    case 4:
+        formWord();
+        break;
+    case 5:
+        accuseSuspect();
+        break;
+    case 6:
+        quitGame();
+        break;
+    }
+
+    checkGameOver();
+}
+
+void GameEngine::visitLocation()
+{
+    cottage.displayLocations();
+    cout << "  Pick: ";
+    int pick = readMenuNumber(0, cottage.getLocationCount());
+    if (pick == 0)
+    {
+        return;
+    }
+
+    int index = pick - 1;
+    Location* place = cottage.searchLocation(index);
+
+    if (cottage.isSearched(index) == 0)
+    {
+        cout << endl;
+        cout << "  You have NOT searched the " << place->locname << " yet." << endl;
+        cout << "  Search it now? (Y/N): ";
+        int answer = readYesNo();
+        if (answer == 0)
+        {
+            return;
+        }
+
+        Clue clue = cottage.getClueFrom(index);
+        scrabble.placeLetter(clue);
+        detective.getRackOne().addTile(clue.clueletter, clue.clueposition);
+        cottage.markSearched(index);
+        countTurn();
+
+        cout << endl;
+        cout << "  You search every corner of the " << place->locname << "..." << endl;
+        cout << "  >> Letter '" << clue.clueletter << "' found for position "
+            << clue.clueposition << " of Word 1." << endl;
+        cout << "  >> Letter has been placed on the Scrabble board." << endl;
+
+        if (scrabble.isRowComplete(Word1) == 1)
+        {
+            cout << endl;
+            cout << "  ** Word 1 is now COMPLETE! Use [4] Form a Word to solve it. **" << endl;
+        }
+    }
+    else
+    {
+        cout << endl;
+        cout << "  You have already searched the " << place->locname << "." << endl;
+        cout << "  Search it again? (Y/N): ";
+        int answer = readYesNo();
+        if (answer == 0)
+        {
+            return;
+        }
+        countTurn();
+        cout << endl;
+        cout << "  You look around the " << place->locname << " once more..." << endl;
+        cout << "  >> The letter here was '" << place->letterclueloc << "' for position "
+            << place->boardposloc << " of Word 1." << endl;
+    }
+}
+
+void GameEngine::interviewPerson()
+{
+    cout << endl;
+    cout << "  ==================== CHARACTER MENU ===================" << endl;
+    for (int i = 0; i < people.getCount(); i++)
+    {
+        Character* person = people[i];
+        string nameandrole = person->getName() + " (" + person->getRole() + ")";
+
+        cout << "     [" << (i + 1) << "] " << padText(nameandrole, 26) << " -  ";
+        if (person->isInterviewed() == 1)
+        {
+            cout << "Interviewed";
+        }
+        else
+        {
+            cout << "NOT Interviewed";
+        }
+        if (person->getRequiredCredibility() > 0)
+        {
+            cout << "  (needs " << person->getRequiredCredibility() << ")";
+        }
+        cout << endl;
+    }
+    cout << "     [0] Go back" << endl;
+    cout << "  =======================================================" << endl;
+    cout << "  Pick: ";
+
+    int pick = readMenuNumber(0, people.getCount());
+    if (pick == 0)
+    {
+        return;
+    }
+
+    Character* person = people[pick - 1];
+
+    int allowed = person->canBeInterviewed(detective.getCredibility());
+    if (allowed == 0)
+    {
+        throw AccessDeniedException(person->getName() + " refuses to talk. You need credibility of " +
+            numberToText(person->getRequiredCredibility()) + " but you have " +
+            numberToText(detective.getCredibility()) + ".");
+    }
+
+    if (person->isInterviewed() == 0)
+    {
+        cout << endl;
+        cout << "  You have NOT interviewed " << person->getName() << " yet." << endl;
+        cout << "  Interview now? (Y/N): ";
+        int answer = readYesNo();
+        if (answer == 0)
+        {
+            return;
+        }
+
+        Clue clue = person->giveClue();
+        scrabble.placeLetter(clue);
+        detective.getRackTwo().addTile(clue.clueletter, clue.clueposition);
+        person->setInterviewed(1);
+        countTurn();
+
+        cout << endl;
+        person->display();
+        cout << "  " << person->getName() << " says: '" << person->speak() << "'" << endl;
+        cout << endl;
+        cout << "  >> Letter '" << clue.clueletter << "' collected for position "
+            << clue.clueposition << " of Word 2." << endl;
+        cout << "  >> Letter has been placed on the Scrabble board." << endl;
+
+        if (scrabble.isRowComplete(Word2) == 1)
+        {
+            cout << endl;
+            cout << "  ** Word 2 is now COMPLETE! Use [4] Form a Word to solve it. **" << endl;
+        }
+    }
+    else
+    {
+        cout << endl;
+        cout << "  You have already interviewed " << person->getName() << "." << endl;
+        cout << "  Interview again? (Y/N): ";
+        int answer = readYesNo();
+        if (answer == 0)
+        {
+            return;
+        }
+        countTurn();
+        Clue clue = person->giveClue();
+        cout << endl;
+        cout << "  " << person->getName() << " sighs: '" << person->speak() << "'" << endl;
+        cout << "  >> Their letter was '" << clue.clueletter << "' for position "
+            << clue.clueposition << " of Word 2." << endl;
+    }
+}
+
+void GameEngine::formWord()
+{
+    scrabble.displayBoard();
+    cout << endl;
+    cout << "  Which word do you want to form?" << endl;
+    cout << "     [1] Word 1  (7 letters, from locations)" << endl;
+    cout << "     [2] Word 2  (8 letters, from characters)" << endl;
+    cout << "     [0] Go back" << endl;
+    cout << "  Pick: ";
+
+    int pick = readMenuNumber(0, 2);
+    if (pick == 0)
+    {
+        return;
+    }
+
+    WordRow row = Word1;
+    if (pick == 2)
+    {
+        row = Word2;
+    }
+
+    if (scrabble.isSolved(row) == 1)
+    {
+        cout << endl;
+        cout << "  You have already solved Word " << pick << ": " << scrabble.getWord(row) << endl;
+        return;
+    }
+
+    if (scrabble.isRowComplete(row) == 0)
+    {
+        throw IncompleteWordException("Word " + numberToText(pick) + " still has empty slots (" +
+            scrabble.getBoardLetters(row) + "). Collect all letters first.");
+    }
+
+    formWordForRow(row);
+}
+
+void GameEngine::formWordForRow(WordRow row)
+{
+    int number = row + 1;
+
+    cout << "  Letters on Word " << number << ":  " << scrabble.getBoardLetters(row) << endl;
+    cout << "  Type the word: ";
+    string guess = toUpperCase(readLine());
+
+    int correct = scrabble.checkWord(row, guess);
+    if (correct == 1)
+    {
+        countTurn();
+        pendingrow = -1;
+        cout << endl;
+        cout << "  ** Correct! Word " << number << " is " << guess << ". **" << endl;
+
+        if (scrabble.bothSolved() == 1)
+        {
+            revealCulprit();
+        }
+        return;
+    }
+
+    pendingrow = row;
+    throw InvalidWordException("'" + guess + "' is not the right word. -" +
+        numberToText(wrongwordpenalty) + " credibility. Type it again.");
+}
+
+void GameEngine::revealCulprit()
+{
+    cluerack = detective.getRackOne() + detective.getRackTwo();
+
+    string first = scrabble.getWord(Word1);
+    string second = scrabble.getWord(Word2);
+    string role = findRoleInClueFile(first, second);
+
+    string name = "Unknown";
+    string nation = "Unknown";
+    for (int i = 0; i < people.getCount(); i++)
+    {
+        if (people[i]->getRole() == role)
+        {
+            name = people[i]->getName();
+            nation = people[i]->getNationality();
+        }
+    }
+
+    cout << endl;
+    printLine('=');
+    cout << "  |                  BOTH WORDS SOLVED!" << endl;
+    printLine('=');
+    cout << "  |  Merged clue rack : " << cluerack.getLetters() << endl;
+    cout << "  |  " << first << " + " << second << " = " << nation << endl;
+    cout << "  |    ->  The " << role << " is the culprit!  (" << name << ")" << endl;
+    cout << "  |  Now use [5] Accuse a Suspect to make the arrest." << endl;
+    printLine('=');
+}
+
+void GameEngine::accuseSuspect()
+{
+    int suspectindex[totalpeople];
+    int suspectcount = 0;
+
+    cout << endl;
+    cout << "  ===================== ACCUSE MENU =====================" << endl;
+    for (int i = 0; i < people.getCount(); i++)
+    {
+        Character* person = people[i];
+        if (person->isSuspect() == 1)
+        {
+            suspectindex[suspectcount] = i;
+            suspectcount = suspectcount + 1;
+            cout << "     [" << suspectcount << "] " << *person << endl;
+        }
+    }
+    cout << "     [0] Go back" << endl;
+    cout << "  =======================================================" << endl;
+    cout << "  Who is the culprit? Pick: ";
+
+    int pick = readMenuNumber(0, suspectcount);
+    if (pick == 0)
+    {
+        return;
+    }
+
+    int peopleindex = suspectindex[pick - 1];
+    Character* accused = people[peopleindex];
+
+    cout << endl;
+    cout << "  You point at " << *accused << " and say: 'It was YOU!'" << endl;
+
+    if (accused->getIsCulprit() == 1)
+    {
+        countTurn();
+        cout << "  " << accused->getName() << " goes pale... " << accused->getName() << " is the culprit!" << endl;
+        state = Won;
+        endreason = "You caught the culprit!";
+        return;
+    }
+
+    throw WrongAccusationException(accused->getName() + " is innocent! -" +
+        numberToText(wrongturnpenalty) + " credibility.");
+}
+
+void GameEngine::quitGame()
+{
+    cout << endl;
+    cout << "  Are you sure you want to quit? It will count as a LOSE. (Y/N): ";
+    int answer = readYesNo();
+    if (answer == 1)
+    {
+        state = Lost;
+        endreason = "You gave up the investigation.";
+    }
+}
+
+void GameEngine::endGame()
+{
+    string culpritname = "Unknown";
+    if (culpritindex >= 0 && culpritindex < people.getCount())
+    {
+        culpritname = people[culpritindex]->getName();
+    }
+
+    int turnsused = detective.getTurns();
+    int turnsleft = maxturns - turnsused;
+    if (turnsleft < 0)
+    {
+        turnsleft = 0;
+    }
+
+    string result = "LOSE";
+    if (state == Won)
+    {
+        result = "WIN";
+    }
+
+    cout << endl;
+    printLine('=');
+    if (result == "WIN")
+    {
+        cout << "  |         *  *  *   " << detective.getName() << "  WINS!   *  *  *" << endl;
+    }
+    else
+    {
+        cout << "  |         x  x  x   " << detective.getName() << "  LOSES   x  x  x" << endl;
+    }
+    printLine('-');
+    cout << "  |  " << endreason << endl;
+    cout << "  |  Final credibility : " << detective.getCredibility() << endl;
+    cout << "  |  Turns used        : " << turnsused << "  (left: " << turnsleft << ")" << endl;
+    cout << "  |  Culprit           : " << culpritrole << "  " << culpritname << endl;
+    printLine('=');
+
+    state = Menu;
+
+    if (leaderboard != nullptr)
+    {
+        leaderboard->addScore(detective.getName(), result, detective.getCredibility(),
+            turnsleft, culpritrole, getTodayDate());
+        cout << "  Your result has been saved in " << leaderboard->getFileName() << "." << endl;
+    }
+
+    pauseScreen();
+    clearScreen();
+}
+
+void GameEngine::handleException(const GameException& error)
+{
+    if (state != Playing)
+    {
+        return;
+    }
+
+    if (error.isWrongWord() == 1)
+    {
+        detective.reduceCredibility(wrongwordpenalty);
+        countTurn();
+        cout << "  (-" << wrongwordpenalty << " credibility, 1 turn used)" << endl;
+    }
+    else if (error.isWrongStep() == 1)
+    {
+        detective.reduceCredibility(wrongturnpenalty);
+        countTurn();
+        cout << "  (-" << wrongturnpenalty << " credibility, 1 turn used)" << endl;
+    }
+
+    checkGameOver();
+}
