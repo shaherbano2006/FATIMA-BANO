@@ -1,0 +1,51 @@
+#include "heist.h"
+
+int main()
+{
+    srand(time(0));
+
+    LeaderBoard scoreboard("leaderboard.txt");
+
+    GameEngine* game = GameEngine::getInstance();
+    game->setLeaderBoard(&scoreboard);
+
+    game->showTitle();
+
+    while (game->getState() != Exit)
+    {
+        if (cin.eof())
+        {
+            break;
+        }
+
+        try
+        {
+            GameState current = game->getState();
+
+            if (current == Menu)
+            {
+                game->runMainMenu();
+            }
+            else if (current == Playing)
+            {
+                game->playTurn();
+            }
+            else if (current == Won || current == Lost)
+            {
+                game->endGame();
+            }
+        }
+        catch (const GameException& error)
+        {
+            error.show();
+            game->handleException(error);
+        }
+    }
+
+    cout << endl;
+    cout << "  Thank you for playing THE LOCKER HEIST. Goodbye, Detective!" << endl;
+    cout << endl;
+
+    GameEngine::destroyInstance();
+    return 0;
+}
