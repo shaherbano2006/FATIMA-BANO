@@ -1,0 +1,1344 @@
+===============================================================================
+                    THE LOCKER HEIST  -  INSTRUCTIONS
+          (everything about the project, explained in simple words)
+===============================================================================
+
+HOW THIS FILE IS ARRANGED
+
+  PART A   Setting up the project in Visual Studio
+  PART B   The .txt files - the complete way (what, where, how)
+  PART C   Small C++ things you will see everywhere in the code
+  PART D   Helper functions (used by all modules), line by line
+  PART E   Module 1 to Module 14, one by one
+             - what the manual asks (requirement)
+             - what we did
+             - the logic
+             - the important lines explained
+           Module 6 (FILE HANDLING) and Module 7 (EXCEPTION HANDLING)
+           are explained step by step in full detail.
+  PART F   One full game from start to end (how all modules work together)
+  PART G   Things to know for the viva
+
+In the code, every function has a tag like  [Module 5]  in the comment above
+it. Press Ctrl + F in Visual Studio and search "[Module 5]" to find all the
+code of Module 5.
+
+
+===============================================================================
+PART A  -  SETTING UP THE PROJECT IN VISUAL STUDIO
+===============================================================================
+
+You have 3 code files and 6 text files:
+
+  heist.h          HEADER file (.h)   -> declares (lists) all classes
+  heist.cpp        C++ file (.cpp)    -> the working code of every function
+  main.cpp         C++ file (.cpp)    -> main(), which runs the game
+
+  characters.txt   TEXT file (.txt)   -> the 8 people
+  locations.txt    TEXT file (.txt)   -> the 7 rooms
+  clue.txt         TEXT file (.txt)   -> the 7 culprit profiles (2 words each)
+  rules.txt        TEXT file (.txt)   -> turns, credibility, penalties
+  leaderboard.txt  TEXT file (.txt)   -> results of old games
+  about.txt        TEXT file (.txt)   -> your team details + game story
+
+STEP 1  Open Visual Studio -> "Create a new project" -> "Empty Project" (C++)
+        -> give it a name -> Create.
+
+STEP 2  In "Solution Explorer" (the panel on the right):
+        right-click "Header Files" -> Add -> New Item -> "Header File (.h)"
+        -> name it  heist.h  -> Add.  Paste the whole heist.h code in it.
+
+STEP 3  Right-click "Source Files" -> Add -> New Item -> "C++ File (.cpp)"
+        -> name it  heist.cpp  -> Add.  Paste the whole heist.cpp code.
+
+STEP 4  Do the same again for  main.cpp  and paste main.cpp code.
+
+STEP 5  Put the 6 .txt files in place (see PART B, it is explained fully).
+
+STEP 6  Press  Ctrl + F5  (Start Without Debugging). The game starts.
+
+If Visual Studio shows a yellow WARNING about "time_t to unsigned int" on the
+srand line in main.cpp, that is normal and harmless. A warning is not an
+error; the program still runs.
+
+
+===============================================================================
+PART B  -  THE .TXT FILES, THE COMPLETE WAY
+===============================================================================
+
+B1. WHY DO WE NEED TEXT FILES?
+    The manual says the game data must NOT be written inside the code. It
+    must be kept in .txt files and read by the program while it runs (this is
+    "file handling", Module 6). So if you want to change a name or a word,
+    you change the .txt file, not the code.
+
+B2. WHERE MUST THE .TXT FILES BE?  (most important thing)
+    When you press Ctrl + F5, Visual Studio runs the program INSIDE YOUR
+    PROJECT FOLDER. That is the folder that has heist.cpp and main.cpp in it.
+    The program looks for "clue.txt" in that same folder.
+
+    So: all 6 .txt files must sit in the SAME folder as heist.cpp.
+
+    How to find that folder:
+      Solution Explorer -> right-click on the PROJECT name (the line under
+      "Solution") -> "Open Folder in File Explorer".
+      You will see heist.cpp, main.cpp, heist.h and a .vcxproj file there.
+      Copy the 6 .txt files INTO THIS FOLDER.
+
+    If you later double-click the .exe from the x64\Debug folder, then the
+    .txt files must ALSO be copied next to the .exe.
+
+B3. TWO WAYS TO MAKE THE TEXT FILES
+    WAY 1 (easiest): copy the 6 .txt files I gave you into the folder above.
+    WAY 2 (make them inside Visual Studio):
+      right-click "Resource Files" (or the project) -> Add -> New Item ->
+      choose "Text File (.txt)" (under Utility) -> type the EXACT name, for
+      example  clue.txt  -> Add -> paste its content -> Ctrl + S to save.
+      Visual Studio saves it in the project folder automatically.
+
+    You can also add the copied files to Solution Explorer so you can see
+    them: right-click "Resource Files" -> Add -> Existing Item -> select the
+    6 .txt files. (This is only for viewing; the game works without it.)
+
+B4. RULES WHILE EDITING ANY .TXT FILE
+    - The file name must be exactly the same (small letters, .txt at end).
+      clue.txt  is correct.   Clue.txt.txt  or  clue  is WRONG.
+      (Windows sometimes hides ".txt", so a file you name "clue.txt" can
+       secretly become "clue.txt.txt". Turn on "File name extensions" in the
+       View menu of File Explorer to check.)
+    - The FIRST line of every data file is a heading. The program skips it.
+      Never delete the heading line.
+    - Columns are separated with  |  (the bar key, above Enter, with Shift).
+    - Never use a space inside a name, use _ instead (Study_Room, Agent_007).
+      (Only the roles "Partner 1" and "Partner 2" have a space; keep them.)
+    - Do not leave half-filled lines. Empty lines are fine, they are skipped.
+
+B5. EACH FILE, ONE BY ONE
+
+  ---------------------------------------------------------------------------
+  clue.txt   (7 culprit profiles)
+  ---------------------------------------------------------------------------
+    Culprit_Role|Word_1|Word_2
+    Cook|ALFREDO|SPAGHETI
+    Guard|GERMANS|SHEPHERD
+    Servant|LOOTERS|HERITAGE
+    Partner 1|TRIDENT|SUNBLOOM
+    Partner 2|MIKHAIL|RASPUTIN
+    PA|PHARAOH|PYRAMIDS
+    Child|RENOIRS|BURGLARY
+
+    Line 1 is the heading. Then one line per possible culprit.
+    Word_1 must have 7 letters, Word_2 must have 8 letters.
+    THE ORDER OF THESE 7 LINES IS IMPORTANT: line number 0 (Cook) uses
+    letter column 0 in the other two files, line 1 (Guard) uses column 1,
+    and so on. Keep the order Cook, Guard, Servant, Partner 1, Partner 2,
+    PA, Child - the same order as the letter columns in the other files.
+
+  ---------------------------------------------------------------------------
+  locations.txt   (7 rooms)
+  ---------------------------------------------------------------------------
+    Place|W1Pos|Cook|Guard|Servant|P1|P2|PA|Child
+    Bedroom_1|1|A|G|L|T|M|P|R
+    ...
+
+    Place  = name of the room (use _ instead of space)
+    W1Pos  = which position of Word 1 this room fills (1 to 7)
+    then 7 letters: the letter this room gives IF the culprit is the Cook,
+    IF the culprit is the Guard, ... IF the culprit is the Child.
+
+    Read the Cook column from top to bottom:  A L F R E D O = ALFREDO.
+    That is exactly Word_1 of the Cook in clue.txt. Every column works like
+    this. If you change a word in clue.txt you MUST change that column here
+    too (the game checks this and shows a File Error if they do not match).
+
+  ---------------------------------------------------------------------------
+  characters.txt   (8 people: the victim + 7 suspects)
+  ---------------------------------------------------------------------------
+    Name|Role|Nationality|W2Pos|Cook|Guard|Servant|P1|P2|PA|Child|isCulprit
+    Mr.Leonardo|Victim|French|1|S|S|H|S|R|P|B|0
+    ...
+
+    Name, Role, Nationality = the person's details
+       Roles must be exactly: Victim, Cook, Guard, Servant, Child,
+       Partner 1, Partner 2, PA   (the code uses these words).
+    W2Pos  = which position of Word 2 this person fills (1 to 8)
+    then 7 letters, the same idea as locations.txt but for Word 2.
+       Cook column top to bottom: S P A G H E T I = SPAGHETI.
+    isCulprit = always 0 in the file. The program sets it to 1 by itself
+       on the chosen culprit while the game runs.
+
+    You are allowed to change Name and Nationality (the manual says so).
+    Do not change the roles.
+
+  ---------------------------------------------------------------------------
+  rules.txt
+  ---------------------------------------------------------------------------
+    Max_Turns=25
+    Starting_Credibility=100
+    Every_Wrong_Turn=-5
+    Every_Wrong_Word=-10
+    Win_Condition=Accuse_Correct_Culprit
+    Lose_Condition=Credibility_Zero_Or_Turns_Exhausted
+
+    Each line is  NAME=VALUE . You can change the numbers. If this file is
+    missing or broken, the game uses the same numbers as defaults and
+    prints a small note. It never crashes because of rules.txt.
+
+  ---------------------------------------------------------------------------
+  leaderboard.txt
+  ---------------------------------------------------------------------------
+    Detective|Result|Credibility|Turns_Left|Culprit|Date
+    Agent_007|LOSE|0|05|Servant|11-10-26
+    Insp.Jamshaid|WIN|35|07|Partner_2|10-10-26
+
+    The program WRITES to this file. After every game it adds one new line
+    at the bottom. You do not need to edit it. If you delete it, the program
+    creates it again (with the heading) after the next game.
+    (The manual calls it leader/scoreBoard.txt, but "/" is not allowed in
+     a Windows file name, so it is named leaderboard.txt. Write this in your
+     README/report as a change.)
+
+  ---------------------------------------------------------------------------
+  about.txt
+  ---------------------------------------------------------------------------
+    Plain text shown by main menu option [3] About. The program prints it
+    line by line exactly as it is. REPLACE [Student 1 Name], [25F-XXXX],
+    [Instructor Name] etc. with your real details (the manual says
+    "Update about.txt according to your credentials").
+
+B6. HOW TO TEST THAT THE FILES ARE IN THE RIGHT PLACE
+    Run the game -> press 3 (About). If you see your about text, the files
+    are in the right folder. If you see
+        !! File Error : about.txt was not found ...
+    the files are in the wrong folder (go back to B2).
+
+B7. SCREENSHOTS FOR THE REPORT
+    The manual wants screenshots of every .txt file with its name visible.
+    Open each .txt file in Visual Studio (its name shows on the tab) or in
+    Notepad (its name shows on the title bar) and take the screenshot.
+
+
+===============================================================================
+PART C  -  SMALL C++ THINGS YOU WILL SEE EVERYWHERE
+===============================================================================
+
+#define _CRT_SECURE_NO_WARNINGS
+    Visual Studio blocks some old C functions (like localtime, used for the
+    date). This line tells it "allow them". It must be the first line.
+
+#ifndef HEIST_H  /  #define HEIST_H  /  #endif
+    Both heist.cpp and main.cpp include heist.h. These 3 lines make sure the
+    header is read only once, otherwise every class would be "defined twice".
+    #ifndef = "if not defined yet", #define = "now define it",
+    #endif = "end of that if".
+
+#include "heist.h"
+    Copies the header into the file, so the file knows all our classes.
+
+using namespace std;
+    Lets us write cout instead of std::cout.
+
+endl
+    Ends the line on screen (or in a file) and moves to the next line.
+
+int used instead of bool
+    Everywhere a yes/no answer is needed we use an int:
+        1 means YES,  0 means NO.
+    Example:  int filled;   filled = 1 means the tile has a letter.
+    Functions that answer a question give back 1 or 0, for example
+    isEmpty() gives 1 when the rack is empty.
+
+Simple returns
+    Functions first put the answer in a variable, then "return variable;".
+        int answer = 0;
+        if (count == 0)
+        {
+            answer = 1;
+        }
+        return answer;
+
+const  (after a function name)    e.g.  int getCount() const;
+    Promise: "this function only READS the object, it never changes it".
+
+&  (in a type)   e.g.  TileRack& getRackOne();
+    Reference = "the real thing, not a copy". Changing it changes the
+    original.
+
+&  (before a variable)   e.g.  &scoreboard
+    "address of" this variable (where it lives in memory).
+
+*  (in a type)   e.g.  Location* place;
+    Pointer = a variable that holds an ADDRESS of an object.
+
+*  (before a pointer)   e.g.  *place
+    "the object at this address".
+
+->   e.g.  place->locname
+    Reads a member through a pointer. place->locname means
+    "go to the address in place, and take locname from there".
+    (For a normal object we use a dot:  location.locname)
+
+new / delete
+    new makes an object on the heap (memory that stays until we free it).
+    delete frees it. Every new must have a delete, otherwise memory leaks.
+    new Type[n] / delete[] is the same for arrays.
+
+nullptr
+    A pointer value that means "pointing to nothing".
+
+this
+    Inside a member function, "this" is the address of the object itself.
+
+static const int wordonesize = 7;
+    A constant number that belongs to the CLASS (shared by all objects) and
+    can never change.
+
+Initializer list   e.g.   TileRack::TileRack(...) : tiles(size), positions(size)
+    The part after the colon builds the members BEFORE the body { } runs.
+    Members that are objects (like DynamicArray) and parent classes are
+    built here.
+
+virtual / override / = 0
+    virtual  -> the function can be replaced by a child class, and the
+                CHILD's version runs even through a parent pointer.
+    override -> "this replaces a virtual function of my parent".
+    = 0      -> pure virtual: the parent has NO code for it, every child
+                MUST write it. A class with = 0 is ABSTRACT (no objects of
+                it can be made).
+
+for (char letter : text)
+    "Take every letter of text, one by one, and call it letter."
+
+continue;      (inside a loop)  skip the rest of this round, go to the next.
+break;         (inside a switch) leave the switch.
+return;        (inside a void function) leave the function now.
+
+
+===============================================================================
+PART D  -  HELPER FUNCTIONS (top of heist.cpp, used by every module)
+===============================================================================
+
+The manual forbids ready-made library functions, so we wrote our own.
+
+getLength(text)
+    int count = 0;                       start counting from 0
+    for (char letter : text)             visit each letter one by one
+        count = count + 1;               add 1 for every letter
+    return count;                        "cat" gives 3
+    We use this instead of text.length(), so we never need (int).
+
+toUpperChar(letter)
+    small   = "abc...z"   capital = "ABC...Z"
+    The loop goes i = 0 to 25. If the letter equals small[i], the answer
+    is capital[i] (the same place in the capital alphabet).
+    'c' is small[2], so the answer is capital[2] = 'C'.
+    Anything that is not a small letter stays the same.
+
+toUpperCase(text)
+    Calls toUpperChar on every letter:  "looters" -> "LOOTERS".
+    Used so that the player can type the word in small or capital letters.
+
+trimText(text)
+    size  = number of letters
+    start = 0           (index of the first letter)
+    end   = size - 1    (index of the last letter; indexes start from 0,
+                         so in "cat" the last letter 't' is at index 2)
+    First while loop: move start to the right while it stands on a space.
+    Second while loop: move end to the left while it stands on a space.
+    Then copy only the letters from start to end into result.
+    "  Cook  " -> "Cook".
+
+splitLine(line, parts, maxparts)          [used by FILE HANDLING]
+    Goes through the line letter by letter.
+    - If the letter is '|' : the current piece is finished -> save it in
+      parts[found], add 1 to found, start a new empty piece.
+    - Otherwise: add the letter to the current piece.
+    After the loop the LAST piece is still unsaved (no '|' after it), so it
+    is saved after the loop.
+    Gives back how many pieces it found.
+    "Cook|ALFREDO|SPAGHETI" -> parts[0]="Cook", parts[1]="ALFREDO",
+    parts[2]="SPAGHETI", gives back 3.
+    The caller checks this number to find broken (corrupted) lines.
+
+isNumber(text)
+    answer starts as 1 (yes). If the text is empty or longer than 9 it
+    becomes 0. If any character is not between '0' and '9' it becomes 0.
+
+textToNumber(text)       "25" -> 25
+    For each character, find which digit it is (its place in "0123456789").
+    value = value * 10 + digit
+      "2" : 0 * 10 + 2 = 2
+      "5" : 2 * 10 + 5 = 25
+
+numberToText(number)     25 -> "25"
+    number % 10 = the LAST digit      (25 % 10 = 5)
+    number / 10 = number without it   (25 / 10 = 2)
+    digits[lastdigit] is that digit as a character ('5').
+    result = digits[lastdigit] + result   puts it at the FRONT:
+      round 1: result = "5"
+      round 2: result = "2" + "5" = "25"
+    If the number is 0 the loop does not run, so we set "0" before it.
+
+twoDigits(number)        5 -> "05"
+    text = numberToText(number). If number < 10 we add "0" in front.
+
+underscoreToSpace / spaceToUnderscore
+    Swap '_' and ' ' letter by letter. Files use _, the screen uses spaces.
+
+padText(text, width)
+    Adds spaces at the end until the text has "width" letters. This keeps
+    the columns of menus and tables straight.
+
+getTodayDate()
+    time_t now = time(0);
+        time(0) = number of seconds since 1 January 1970.
+    tm* today = localtime(&now);
+        localtime turns those seconds into a ready-made struct "tm" that has
+        the day, month, year ... inside, and gives us its ADDRESS.
+    today->tm_mday   day of the month (1-31)
+    today->tm_mon    month, but counted from 0, so we add 1
+    today->tm_year   years since 1900 (2026 -> 126); % 100 keeps the last
+                     two digits (26)
+    Then the date is built piece by piece:
+        "18" -> "18-" -> "18-11" -> "18-11-" -> "18-11-26"
+
+readLine()
+    getline(cin, text) reads the WHOLE line the player typed (spaces too).
+    Then trimText removes extra spaces at the ends.
+
+clearScreen()      system("cls") - the Windows command that clears the screen.
+pauseScreen()      prints "Press ENTER..." and waits for Enter.
+printLine(symbol)  prints 64 copies of a symbol, like  ===========
+
+
+===============================================================================
+PART E  -  THE MODULES, ONE BY ONE
+===============================================================================
+
+-------------------------------------------------------------------------------
+MODULE 1 : 3-FILE STRUCTURE, STRUCT AND ENUM
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - Split the code into 3 files: header, implementation, main.
+  - Structs: Tile (letter, filled), Clue (letter, position, row),
+    Location (name, letter, position, row, search flag).
+  - Enums: GameState (Menu, Playing, Won, Lost, Exit),
+    MenuChoice (New Game, Leader/Score Board, About, Rules, Exit),
+    WordRow (Word 1, Word 2).
+
+WHAT WE DID
+  heist.h  -> declarations,  heist.cpp -> code,  main.cpp -> main().
+  All enums and structs are at the top of heist.h.
+
+THE ENUMS (heist.h)
+  enum WordRow { Word1 = 0, Word2 = 1 };
+      Word1 is really the number 0, Word2 is 1. That is why we can write
+      grid[row] - the row is used directly as the row number of the board.
+  enum GameState { Menu, Playing, Won, Lost, Exit };
+      Menu = 0, Playing = 1, ... The engine keeps one GameState variable
+      called "state", and main() checks it to know what to run.
+  enum MenuChoice { NewGame = 1, ScoreBoard = 2, About = 3, Rules = 4, Quit = 5 };
+      The numbers match what the player types in the main menu. In
+      runMainMenu() we write  case NewGame:  instead of  case 1:
+      (We called the leaderboard option "ScoreBoard" because "LeaderBoard"
+       is already the name of a class, and "Quit" because "Exit" is already
+       used in GameState.)
+
+STRUCT Tile  (heist.h + heist.cpp)
+  char tileletter;   the letter on the tile
+  int filled;        1 = has a letter, 0 = empty
+  Tile()             makes an empty tile: tileletter = ' ', filled = 0
+  Tile(char letter)  makes a tile holding letter (capital), filled = 1
+  It also has operators ==, !=, <<, >>  (explained in Module 11).
+
+STRUCT Clue
+  char clueletter; int clueposition; WordRow cluerow;
+  Clue()   -> '?', 0, Word1   (an empty clue)
+  Clue(letter, position, row) -> fills all three.
+  The Clue is a CARRIER: a room or a person packs its letter into a Clue,
+  and the Clue is passed to Scrabble::placeLetter() and to the rack.
+
+STRUCT Location
+  string locname;       room name ("Study Room")
+  char letterclueloc;   the letter hidden in this room
+  int boardposloc;      its position in Word 1
+  WordRow locrow;       always Word1
+  int locsearchflag;    1 = searched, 0 = not yet
+
+NOTE ABOUT bool
+  The manual writes "bool filled", "bool locSearchFlag", "bool isCulprit".
+  You asked not to use bool, so these are int (1 / 0). They work exactly
+  the same. If your instructor insists on bool, change the type of those
+  three variables back to bool, and use true / false instead of 1 / 0
+  for them only.
+
+
+-------------------------------------------------------------------------------
+MODULE 2 : GAME INITIALIZATION
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - On startup: show title and about (short story), then the main menu.
+  - Randomly pick a culprit; set isCulprit on that character; load his
+    Word 1 and Word 2 into the Scrabble class.
+  - New Game: ask a name without spaces (use _ or .), make a fresh
+    Detective, Cottage and Scrabble, read rules.txt (fall back to defaults
+    if it is missing or corrupt).
+  - Read about.txt.
+
+WHAT WE DID / WHERE
+  main.cpp      srand(time(0));    -> random numbers change every run
+  heist.cpp     GameEngine::showTitle()     title + short story
+                GameEngine::showAbout()     prints about.txt
+                GameEngine::startNewGame()  everything of "New Game"
+                GameEngine::loadRules()     reads rules.txt (Module 6)
+
+LOGIC OF startNewGame()
+  1. Ask the name in a loop:
+        int namedone = 0;
+        while (namedone == 0) { ... }
+     Inside the loop we read the name, look for a space letter by letter
+     (hasspace = 1 if found), then:
+        empty name   -> print a message, loop again
+        has a space  -> print a message, loop again
+        good name    -> namedone = 1, so the loop stops.
+     (The "if (cin.eof())" line only matters if the keyboard input is
+      closed; it lets the program end cleanly instead of looping forever.)
+  2. loadRules();  loadClueFile();
+  3. int column = rand() % totalprofiles;
+        rand() gives a big random number; % 7 turns it into 0..6.
+        This ONE number decides the culprit:
+          - it is the line of clue.txt   (0 = Cook, 1 = Guard, ...)
+          - it is the letter column used in locations.txt and characters.txt
+     culpritrole = profileroles[column];   e.g. "Servant"
+  4. loadCharacters(column);  -> makes 8 people, marks the culprit
+     loadLocations(column);   -> makes 7 rooms
+     verifyWords(column);     -> checks the letters spell the right words
+  5. scrabble.reset();  scrabble.loadWords(word1, word2);
+  6. detective.resetForNewGame(name, startcredibility);   fresh detective
+  7. state = Playing;   -> from now on main() calls playTurn().
+
+STATIC CONST (default rules) in GameEngine (heist.h)
+  static const int defaultmaxturns = 25; ... defaultwrongword = 10;
+  These are used when rules.txt cannot be used.
+
+
+-------------------------------------------------------------------------------
+MODULE 3 : CHARACTER HIERARCHY
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - Abstract base class Character: name, role, nationality, isCulprit.
+  - display() overridden by every derived class.
+  - Victim, Suspect, Detective come from Character.
+  - Detective has credibility, turns and racks (turns are counted by the
+    GameEngine, the Detective only stores them).
+  - BusinessRelations, HouseHelp, CloseRelations come from Suspect.
+  - Partner, PA from BusinessRelations; Cook, Guard, Servant from HouseHelp;
+    Child, PA from CloseRelations. Solve the diamond problem for PA.
+  - Every role stores its own WordRow clueRowChar, char letterClueChar,
+    int boardPosChar.
+  - Interview limits: Owner 80, Partners 50, PA 35, Child 75, House help
+    any time.
+  - Destructors to free memory.
+
+THE TREE
+      Character  (abstract)
+        |-- Victim
+        |-- Detective
+        `-- Suspect (abstract)
+              |-- BusinessRelations  (virtual)  -- Partner, PA
+              |-- HouseHelp                     -- Cook, Guard, Servant
+              `-- CloseRelations     (virtual)  -- Child, PA
+
+CHARACTER (the parent)
+  private:   int isculprit;     only GameEngine (friend) may set it
+  protected: charactername, characterrole, nationality, interviewed
+             (protected = children can use them, outsiders cannot)
+  getters / setters: getName(), setName() ...
+  canBeInterviewed(credibility):
+      int needed = getRequiredCredibility();   <- virtual: the REAL role's limit
+      answer = 1 if credibility >= needed, else 0.
+  showBasicInfo(): prints name, role, nationality (shared by all displays).
+  Pure virtual functions (= 0): display, giveClue, setClue,
+  getRequiredCredibility, isSuspect, speak. Every role must write them.
+
+EACH ROLE (Victim, Partner, PA, Cook, Guard, Servant, Child)
+  private: WordRow cluerowchar; char lettercluechar; int boardposchar;
+  constructor  -> cluerowchar = Word2, letter '?', position 0
+  setClue(letter, position) -> called by GameEngine while reading
+                               characters.txt, stores this game's letter
+  giveClue()   -> Clue clue(lettercluechar, boardposchar, cluerowchar);
+                  return clue;    (packs the letter into a Clue)
+  getRequiredCredibility() -> 80 / 50 / 35 / 0 / 75 (its own limit)
+  isSuspect()  -> Victim gives 0, Suspect gives 1 for every suspect
+  display()    -> showBasicInfo() + its own lines
+  speak()      -> its own sentence in the interview
+
+DETECTIVE
+  credibility, turns, rackone (7 slots), racktwo (8 slots).
+  resetForNewGame(), reduceCredibility() (never below 0), getTurns(),
+  setTurns(), getRackOne() / getRackTwo() (give the REAL rack with &).
+  giveClue() throws an exception (a detective gives no clue).
+  It has its own copy constructor and assignment operator (deep copy).
+
+THE DIAMOND PROBLEM (PA)
+  PA has TWO parents: BusinessRelations and CloseRelations. Both of them
+  come from Suspect. Without care, PA would contain TWO Suspects (and two
+  Characters): two names, two roles - the compiler would not know which
+  one to use.
+  Fix:   class BusinessRelations : virtual public Suspect
+         class CloseRelations    : virtual public Suspect
+  "virtual" here means "share one Suspect with the other side". So PA
+  has only ONE Suspect inside.
+  Rule of virtual inheritance: the LAST child must build the shared parent
+  itself. That is why PA, Partner and Child write Suspect(...) in their
+  constructors:
+      PA::PA(...) : Suspect(name, role, nation),
+                    BusinessRelations(name, role, nation),
+                    CloseRelations(name, role, nation)
+  Both parents also have getRelation(), so PA writes its own getRelation()
+  ("Business + Close Relation") to remove the confusion.
+  Cook, Guard and Servant come from HouseHelp, which is NOT virtual, so
+  they only call HouseHelp(...).
+
+DESTRUCTORS
+  Character's destructor is virtual. So when the engine writes
+  "delete people[i]" (a Character*), the destructor of the REAL object
+  (e.g. Cook) runs first, then HouseHelp, Suspect, Character.
+
+
+-------------------------------------------------------------------------------
+MODULE 4 : GAME BOARDS (DMA)  -  Cottage and Scrabble
+-------------------------------------------------------------------------------
+REQUIREMENT (Cottage)
+  - 7 locations, each a Location struct, in a dynamically allocated array.
+  - Later use DynamicArray<Location> and comment out the old DMA code.
+  - ~Cottage() deletes each location and the array.
+  - Copy constructor + assignment operator (deep copy).
+  - Search and display locations, get location count, check if searched.
+  - Searched again? Ask Y/N, YES shows the letter again, NO goes back.
+
+CLASS Cottage
+  DynamicArray<Location*> places;    a template array of 7 room ADDRESSES
+  (old raw version kept in comments:  Location** places; int placecount;)
+
+  addLocation(place)     -> places.add(place)  (the room is made outside:
+                            AGGREGATION, Module 10)
+  clearLocations()       -> delete every room, then empty the list
+  ~Cottage()             -> clearLocations()  (no leaks)
+  Copy constructor       -> for every room of the other cottage:
+        Location* oldplace = other.places[i];          the old room
+        Location* newplace = new Location(*oldplace);  a NEW room, same details
+        places.add(newplace);
+     This is a DEEP copy: the two cottages have different rooms. If we
+     copied only the addresses (shallow copy), both cottages would point to
+     the same rooms and both destructors would delete them twice (crash).
+  searchLocation(index)  -> gives the room's address (or throws if no such room)
+  isSearched(index)      -> gives locsearchflag (1 / 0)
+  markSearched(index)    -> sets locsearchflag = 1
+  getClueFrom(index)     -> packs the room's letter into a Clue
+  displayLocations()     -> the location menu with "Searched / NOT Searched"
+  The "search again? Y/N" part is in GameEngine::visitLocation (Module 13).
+
+REQUIREMENT (Scrabble)
+  - Jagged DMA grid: row 1 has 7 slots (Word 1), row 2 has 8 slots (Word 2).
+  - Each slot is a Tile; position = index in the array.
+  - Rows store the 2 target words from clue.txt.
+  - Later DynamicArray<Tile>, old code commented out.
+  - Place + reveal letter, display word.
+  - Exceptions: wrong position, slot already filled, word completion.
+  - Deep copy.
+
+CLASS Scrabble
+  DynamicArray<Tile>* grid;   a pointer to an array of 2 rows.
+      grid = new DynamicArray<Tile>[totalrows];   makes 2 rows on the heap
+      buildEmptyRows() puts 7 empty tiles in grid[0] and 8 in grid[1].
+      Different lengths per row = "JAGGED" array.
+      grid[row][slot] works like a 2D array: row first, then slot.
+  wordone, wordtwo           the correct words from clue.txt
+  wordonesolved, wordtwosolved  1 / 0
+
+  Constructor: grid = new ...;  buildEmptyRows();  words = "";  solved = 0.
+  reset():     the same for a new game (rows emptied, words forgotten).
+  ~Scrabble(): delete[] grid;  (each row frees its own tiles)
+  loadWords(first, second):
+      both made capital, then their lengths are checked: 7 and 8.
+      Wrong length -> throw FileException (the file is wrong).
+  placeLetter(clue):
+      row = clue.cluerow, position = clue.clueposition
+      position must be 1..rowsize, else throw InvalidPositionException
+      slot = position - 1   (position 3 is slot 2, because slots start at 0)
+      if that slot is already filled -> throw SlotFilledException
+      otherwise put a new Tile with the letter in that slot.
+  revealLetter(row, position): gives the letter at a position.
+  isRowComplete(row): complete starts as 1; any empty slot makes it 0.
+  checkWord(row, guess):
+      target = the correct word of this row
+      correct starts as 1.
+      If lengths differ -> correct = 0.
+      Else for every letter: if the board tile != guess letter -> 0,
+                             if guess letter != target letter  -> 0.
+      If still 1, mark the row as solved. Return correct.
+  bothSolved(): 1 only if both rows are solved.
+  getBoardLetters(row): e.g. "LO_TE_S" ('_' for empty slots).
+  operator<< prints the board (Module 11).
+
+
+-------------------------------------------------------------------------------
+MODULE 5 : CLUE SYSTEM  -  TileRack and Clue
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - TileRack owns a dynamically allocated Tile array (later DynamicArray<Tile>).
+  - Add tile, store/remove letters, display letters with positions.
+  - Exceptions when the rack is full or empty.
+  - Count of letters stored. Deep copy.
+  - Clue struct carries data from Location/Character to Scrabble.
+
+CLASS TileRack
+  DynamicArray<Tile> tiles;      the letters
+  DynamicArray<int> positions;   the position of each letter
+  rackname ("Word 1 Rack"), maxtiles (7 or 8)
+
+  addTile(letter, position):
+     1. collected = how many letters already.
+        If collected >= maxtiles -> throw RackFullException.
+     2. If this position is already in the rack -> nothing to add (return).
+     3. index = how many stored positions are SMALLER than the new one.
+        Example: rack has positions 1, 2, 5. New position 3.
+                 1 < 3 and 2 < 3, so index = 2 -> it goes between 2 and 5.
+        This keeps the rack in order 1, 2, 3 ..., so a full rack already
+        spells the word.
+     4. tiles.insertAt(index, newtile); positions.insertAt(index, position);
+  removeLetter(): empty rack -> throw RackEmptyException; otherwise take the
+                  last letter out and give it back.
+  getCount(), isFull(), isEmpty(), getLetters() ("LOOTERS")
+  display():   Word 1 Rack:  L(1) O(2) O(3)   [3 of 7]
+     collected = number of letters. If 0, print "(empty)".
+     The loop prints every letter and then its position in brackets.
+     Last, "[collected of maxtiles]".
+  operator+ joins two racks (Module 11).
+
+WHERE THE CLUE IS USED
+  Visiting a room:      Clue clue = cottage.getClueFrom(index);
+  Interviewing someone: Clue clue = person->giveClue();
+  then in both cases:   scrabble.placeLetter(clue);   and   rack.addTile(...)
+
+
+-------------------------------------------------------------------------------
+MODULE 6 : FILE I/O AND LEADER / SCORE BOARD   (FILE HANDLING - full detail)
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - LeaderBoard class: add a new score, display all old scores.
+  - Append Win/Lose, credibility left, turns, culprit, date to the file.
+  - Throw an error if a file is not found or corrupted.
+  - Read about.txt, characters.txt, locations.txt, clue.txt, rules.txt,
+    leaderboard.txt in the given formats.
+
+WHAT IS FILE HANDLING?
+  cin reads from the keyboard, cout writes to the screen. FILE STREAMS do
+  the same with a file on the disk. You need  #include <fstream>  (it is in
+  heist.h). There are two kinds we use:
+
+    ifstream   "input file stream"  -> READ from a file
+    ofstream   "output file stream" -> WRITE into a file
+
+THE 4 STEPS OF READING A FILE (used in every load function)
+
+  STEP 1  OPEN
+            ifstream file("clue.txt");
+          This makes a variable called "file" and connects it to clue.txt.
+
+  STEP 2  CHECK
+            if (!file.is_open())
+            {
+                throw FileException("clue.txt was not found ...");
+            }
+          is_open() tells whether the file was really found and opened.
+          The ! means "NOT". So: "if the file is NOT open -> throw an error".
+          A missing file does NOT crash the program by itself; it simply
+          stays closed and reading gives nothing. That is why we must check.
+
+  STEP 3  READ, ONE LINE AT A TIME
+            string line;
+            getline(file, line);              <- reads the heading, we ignore it
+            while (getline(file, line))       <- reads the next line every round
+            {
+                ... use the line ...
+            }
+          getline(file, line) reads one complete line from the file into
+          "line" (spaces included). When there are no more lines it fails,
+          and the while loop stops by itself.
+          Why getline and not  file >> word ?  Because >> stops at a space,
+          so "Partner 1" would break into "Partner" and "1".
+
+  STEP 4  CLOSE
+            file.close();
+          Tells the system we are finished with the file.
+
+WRITING INTO A FILE (LeaderBoard::addScore)
+
+  ofstream file(filename, ios::app);
+     ios::app = APPEND mode = write at the END of the file.
+     WITHOUT ios::app, opening an ofstream ERASES the whole file first, and
+     the leader board would only ever have the last game. With it, old
+     games stay and the new game goes under them.
+     If the file does not exist, ofstream CREATES it.
+  if (!file.is_open()) throw FileException(...);     check
+  file << "Agent_007|WIN|90|05|Guard|18-11-26" << endl;
+     Writing works exactly like cout, but it goes into the file.
+  file.close();
+
+  addScore STEP BY STEP
+    1. Open the file for READING (ifstream checkfile) only to see if its
+       first line has something. hasheader = 1 if yes. Close it.
+    2. Open it for WRITING in append mode (ofstream file(filename, ios::app)).
+    3. Not opened -> throw FileException.
+    4. If hasheader is 0 (new or empty file) write the heading line first.
+    5. Write this game as one line, columns joined with |.
+       twoDigits(turnsleft) writes 5 as "05" like the manual's sample.
+       spaceToUnderscore(culprit) writes "Partner 2" as "Partner_2".
+    6. Close the file.
+
+  display STEP BY STEP
+    1. Open leaderboard.txt for reading.
+    2. Missing -> throw FileException ("finish one game and it will be created").
+    3. Read every line; skip empty lines.
+    4. splitLine into 6 parts; a line without 6 parts is skipped (broken).
+       Print the parts with padText so the columns line up.
+       The first line is the heading, so a line is printed under it.
+    5. Close the file. Print how many games were found.
+
+READING THE GAME FILES (GameEngine, all follow the 4 steps)
+
+  loadClueFile()
+    open -> check -> skip heading -> for each line:
+       more than 7 lines?               -> throw FileException
+       splitLine must give exactly 3    -> else throw FileException (corrupted)
+       save role, word1, word2 into profileroles[loaded],
+       profilewordone[loaded], profilewordtwo[loaded]; loaded = loaded + 1
+    close -> if loaded is not 7 -> throw FileException.
+
+  loadCharacters(column)
+    open -> check -> clearPeople() (delete the old game's people) ->
+    skip heading -> for each line:
+       splitLine must give 12 columns, else throw (corrupted)
+       parts[3] (W2Pos) must be a number, else throw
+       the letters start at column 4, so this game's letter is
+         parts[4 + column]   (column 0 = Cook ... 6 = Child)
+       it must be exactly 1 letter, else throw
+       person = createCharacter(name, role, nationality)  (makes the right class)
+       person->setClue(letter, position)
+       if this person's role == culpritrole:
+            person->isculprit = 1;          (allowed because GameEngine is a
+                                             FRIEND of Character - Module 11)
+            culpritindex = position of this person in the list
+       people.add(person)
+    close -> there must be 8 people and a culprit, else throw.
+
+  loadLocations(column)
+    same idea: 9 columns, W1Pos must be a number, the letter is
+    parts[2 + column]. Each room is made with new and handed to the
+    cottage (cottage.addLocation). There must be exactly 7 rooms.
+
+  verifyWords(column)
+    Builds Word 1 from the 7 rooms: built = "???????", and every room puts
+    its letter at built[position - 1]. If built is not the same as Word 1 of
+    clue.txt -> throw FileException ("letters spell X but clue.txt says Y").
+    The same for Word 2 with the 8 people. This catches typing mistakes in
+    the .txt files before the game starts.
+
+  loadRules()
+    1. Set the default rules first.
+    2. Open rules.txt. If it is missing: print a note and RETURN (keep defaults).
+       (Here we do NOT throw, because the manual says "fall back to defaults".)
+    3. For every line, split it at the '=' sign by walking through it:
+       letters before '=' go into key, letters after it go into value.
+       No '=' found -> broken = 1.
+    4. "-5" means "take away 5", so a starting '-' is removed.
+    5. The value is stored in the matching rule. A number rule without a
+       number -> broken = 1.
+    6. Close.
+    7. If broken is 1, or turns/credibility came out as 0 -> defaults again.
+
+  findRoleInClueFile(first, second)
+    After both words are solved, clue.txt is opened again and every line
+    is checked: the line whose Word_1 and Word_2 are our two words gives us
+    the culprit's role (manual: "name of culprit will be extracted from the
+    clue.txt file").
+
+  showAbout()
+    Opens about.txt (throw if missing) and prints every line as it is.
+
+
+-------------------------------------------------------------------------------
+MODULE 7 : EXCEPTION HANDLING   (full detail)
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - A GameException class for all errors of the game (child classes like
+    InvalidWordException, RackFullException, InvalidPositionException ...).
+  - Thrown by Scrabble, TileRack, GameEngine ... for empty, full, wrong
+    letter, wrong position, visited and other checks.
+  - Exceptions must be caught in main().
+
+WHAT IS AN EXCEPTION?
+  Normally, when something goes wrong deep inside a function, that function
+  has to return an error code, the caller has to check it, its caller has
+  to check it again ... An EXCEPTION is a shortcut: the function that finds
+  the problem THROWS an object describing it, and C++ jumps straight out of
+  all the functions to the nearest CATCH that can take it. The program
+  does not crash.
+
+THE THREE WORDS
+  throw   "something went wrong, here is an object that explains it"
+              throw RackFullException("Word 1 Rack is full ...");
+          The line after throw never runs. The function stops right there.
+  try     "run this code, but watch it for exceptions"
+  catch   "if an exception came out of the try, handle it here"
+
+  In main.cpp:
+      try
+      {
+          ... game->playTurn(); ...
+      }
+      catch (const GameException& error)
+      {
+          error.show();
+          game->handleException(error);
+      }
+
+  catch (const GameException& error) means:
+    "catch anything that IS a GameException" - and because every child
+    (FileException, InvalidInputException, ...) IS a GameException
+    (inheritance), this one catch takes ALL of them.
+    const & = we look at the original exception object, no copy, no change.
+
+OUR EXCEPTION CLASSES
+  GameException (parent)
+      string message                 what went wrong (text)
+      getMessage()                   gives the message
+      virtual getType()              short name of the error
+      virtual isWrongStep()          1 = player's mistake (costs 5 + a turn)
+      virtual isWrongWord()          1 = wrong word (costs 10 + a turn)
+      show()                         prints   !! <type> : <message>
+  Children (each one only sets its type name and, if needed, 1 for
+  isWrongStep or isWrongWord):
+      FileException             file missing / corrupted        (not a mistake)
+      InvalidInputException     bad typing, wrong menu number   (wrong step)
+      InvalidPositionException  position does not exist         (wrong step)
+      SlotFilledException       slot already has a letter       (not a mistake)
+      RackFullException         rack has no space               (not a mistake)
+      RackEmptyException        rack has nothing                (not a mistake)
+      IncompleteWordException   word row not complete           (wrong step)
+      InvalidWordException      wrong word typed                (wrong WORD)
+      AccessDeniedException     credibility too low to talk     (wrong step)
+      WrongAccusationException  accused an innocent person      (wrong step)
+
+  Each child constructor looks like:
+      FileException::FileException(string text) : GameException(text) { }
+  ": GameException(text)" passes the message up to the parent, which
+  stores it in "message".
+
+WHY virtual?
+  In main() the exception is seen as a GameException&. When we call
+  error.show(), show() calls getType(). Because getType() is VIRTUAL, the
+  REAL object's version runs. A FileException prints "File Error", a
+  WrongAccusationException prints "Wrong Accusation", although main() only
+  knows "it is some GameException". The same for isWrongStep/isWrongWord.
+
+WHERE WE THROW
+  DynamicArray::operator[], insertAt, removeAt  -> InvalidPositionException
+  TileRack::addTile                             -> RackFullException
+  TileRack::removeLetter                        -> RackEmptyException
+  Scrabble::loadWords                           -> FileException
+  Scrabble::placeLetter                         -> InvalidPositionException,
+                                                   SlotFilledException
+  Cottage::searchLocation                       -> InvalidInputException
+  GameEngine::load... functions                 -> FileException
+  GameEngine::readMenuNumber, readYesNo         -> InvalidInputException
+  GameEngine::interviewPerson                   -> AccessDeniedException
+  GameEngine::formWord                          -> IncompleteWordException
+  GameEngine::formWordForRow                    -> InvalidWordException
+  GameEngine::accuseSuspect                     -> WrongAccusationException
+  LeaderBoard::display, addScore                -> FileException
+
+WHAT HAPPENS AFTER THE CATCH: handleException()
+  1. If the game is NOT being played (we are in the main menu) -> return.
+     A mistake in the main menu costs nothing.
+  2. If error.isWrongWord() is 1:
+        credibility - 10 (wrongwordpenalty), one turn counted.
+  3. Else if error.isWrongStep() is 1:
+        credibility - 5 (wrongturnpenalty), one turn counted.
+  4. checkGameOver(): if credibility is 0 or turns are finished -> Lost.
+  Then main()'s while loop simply continues with the next turn.
+
+A COMPLETE EXAMPLE, STEP BY STEP
+  The player is in the game menu and types  9 .
+  1. main() is inside try and calls game->playTurn().
+  2. playTurn() calls readMenuNumber(1, 6).
+  3. readMenuNumber sees 9 is bigger than 6 and does:
+        throw InvalidInputException("Please pick a number from 1 to 6.");
+  4. readMenuNumber stops at once. playTurn stops at once (its switch and
+     checkGameOver never run). C++ jumps back to main().
+  5. The catch block in main() receives the exception as "error".
+  6. error.show() prints:
+        !! Invalid Input : Please pick a number from 1 to 6.
+  7. game->handleException(error): the game is Playing and isWrongStep()
+     gives 1, so credibility drops by 5 and one turn is used.
+  8. The while loop in main() goes round again -> next turn.
+
+A WRONG WORD
+  formWordForRow sets pendingrow = row and throws InvalidWordException.
+  main catches it -> -10 credibility, one turn. On the next playTurn(),
+  pendingrow is not -1, so the player is asked to type that word AGAIN
+  before anything else (manual: "re-enter the word till it is correct").
+
+
+-------------------------------------------------------------------------------
+MODULE 8 : TEMPLATES  -  DynamicArray<T>
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - A generic template DynamicArray<T>; Cottage, Scrabble and TileRack must
+    use it. Comment out (do not delete) the earlier raw DMA code.
+
+WHAT IS A TEMPLATE?
+  template <class T> means "T is a type that will be filled in later".
+  We write the array code once with T. When we write
+      DynamicArray<Tile>       the compiler makes a version where T = Tile
+      DynamicArray<int>        a version where T = int
+      DynamicArray<Location*>  a version where T = Location*
+  So one piece of code works for every type.
+
+WHY IS ITS CODE IN THE HEADER?
+  The compiler must SEE the template code at the moment a file uses
+  DynamicArray<Tile>, to make the Tile version. If the code were in
+  heist.cpp, main.cpp could not see it and the program would not link.
+
+MEMBERS
+  T* data;        the array on the heap
+  int capacity;   how many items fit
+  int count;      how many items are stored
+
+FUNCTIONS
+  constructor(size)  data = new T[size]; count = 0
+  copy constructor   new array + copy every item (DEEP copy)
+  operator=          delete old array, new array, copy every item
+                     (if this != &other - not copying into itself)
+  destructor         delete[] data
+  grow()             new array twice as big, copy items, delete the old one
+  add(item)          if full -> grow(); data[count] = item; count + 1
+  insertAt(index)    move items from the end one step right to open a
+                     gap at index, then put the item there
+  removeAt(index)    move items one step left over the removed item
+  clear()            count = 0 (memory is kept)
+  setCapacity(n)     throw away the array, new empty array of size n
+  operator[]         list[i] like a normal array, but checks i first and
+                     throws InvalidPositionException if it is outside
+  getCount(), getCapacity(), isEmpty() (1/0), isFull() (1/0)
+
+THE OLD CODE
+  Inside TileRack, Scrabble and Cottage you will see blocks like
+      // ---- Old raw DMA version (before templates) ----
+      // Tile* tilearray;
+  That is the raw DMA way (new / delete by hand). It is commented out, not
+  deleted, as the manual asks.
+
+
+-------------------------------------------------------------------------------
+MODULE 9 : ABSTRACT CHARACTER AND POLYMORPHISM
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - Make Character abstract and use polymorphism on its display function.
+
+WHAT WE DID
+  Character has pure virtual functions:  virtual void display() const = 0;
+  (and giveClue, setClue, getRequiredCredibility, isSuspect, speak).
+  "= 0" means Character has no code for them -> Character is ABSTRACT,
+  you can never write "Character c;".
+
+POLYMORPHISM IN ACTION
+  The engine keeps all 8 people as  DynamicArray<Character*> people;
+  (addresses of the parent type). When it writes
+        person->display();
+  C++ looks at the REAL object behind the address and runs Cook::display()
+  for the cook, PA::display() for the PA, and so on. The same for
+        person->getRequiredCredibility()   (80, 50, 35, 0, 75)
+        person->speak()
+        person->isSuspect()
+  So the engine never needs a long if-else like
+  "if role is Cook then ... else if role is Guard ...". That is exactly
+  what the manual wants ("prefer polymorphism over if-else on type").
+  The only if-else on roles is createCharacter(), which runs once while
+  reading the file to decide which class to create.
+
+
+-------------------------------------------------------------------------------
+MODULE 10 : CLASS RELATIONSHIPS
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - Composition: GameEngine with Detective, Cottage, Scrabble, TileRack.
+  - Association: GameEngine with leader/scoreBoard.
+  - Aggregation: Cottage with the Location array.
+  - Comment them in the code and draw them in the class diagram.
+
+COMPOSITION  (filled diamond  <*>-- )  "owns, and they die together"
+  In GameEngine (heist.h):
+      Detective detective;  Cottage cottage;  Scrabble scrabble;
+      TileRack cluerack;
+  These are full objects INSIDE the engine. They are created when the
+  engine is created and destroyed when the engine is destroyed.
+  Also Detective <*>-- TileRack (rackone, racktwo).
+
+ASSOCIATION  (plain arrow  --> )  "only uses"
+  In GameEngine:  LeaderBoard* leaderboard;   (just an address)
+  The LeaderBoard object is made in main():
+      LeaderBoard scoreboard("leaderboard.txt");
+      game->setLeaderBoard(&scoreboard);
+  The engine uses it but never deletes it; it lives on its own.
+
+AGGREGATION  (hollow diamond  <>-- )  "has, but the parts are made outside"
+  Cottage has  DynamicArray<Location*> places;
+  Each Location is created in GameEngine::loadLocations with new, and then
+  handed to the cottage with addLocation(place).
+  (The manual also asks ~Cottage() to delete the locations, so the cottage
+   deletes them at the end.)
+
+FOR THE CLASS DIAGRAM ALSO DRAW
+  Inheritance (hollow triangle): all the Character classes, and all the
+     GameException classes.
+  Friend (dashed arrow <<friend>>): GameEngine - - > Character
+  Dependency (dashed arrow): GameEngine, Scrabble, TileRack, Cottage
+     - - > GameException (they throw it)
+
+
+-------------------------------------------------------------------------------
+MODULE 11 : OPERATOR OVERLOADING AND FRIEND
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - Overload ==/comparison to compare letters from clue.txt.
+  - Overload + for TileRack: merge both racks with a space between.
+  - friend functions: overload << and >> for Tile, Character, Location,
+    Scrabble.
+  - GameEngine is a friend class of Character.
+
+WHAT IS OPERATOR OVERLOADING?
+  Giving our own meaning to an operator for our own class. C++ does not
+  know what tile == 'A' should mean, so we write a function called
+  operator== that explains it.
+
+  int Tile::operator==(char letter) const
+      same = 1 if the tile is filled AND its letter equals the letter.
+      Used in Scrabble::checkWord to compare board tiles with clue.txt words
+      (through != which is the opposite).
+
+  TileRack TileRack::operator+(const TileRack& other) const
+      rackone + racktwo:
+        1. make a new rack big enough for both + 1
+        2. copy all letters of the first rack
+        3. add a Tile holding a space ' '
+        4. copy all letters of the second rack
+      "LOOTERS" + "HERITAGE" -> "LOOTERS HERITAGE". Used in revealCulprit().
+
+  operator<< and operator>>   (cout << x  and  cin >> x)
+      ostream& operator<<(ostream& out, const Tile& tile)
+         prints [A] or [ ]. "out" is cout (or a file). We print into out
+         and give out back, so we can chain:  cout << a << b;
+      Location's << prints "Kitchen  -  NOT Searched".
+      Character's << prints "Mr.Toby (Servant)".
+      Scrabble's << prints the whole board.
+      The >> versions read the values in the same way.
+
+  operator= (assignment) in TileRack, Scrabble, Cottage, Detective,
+  DynamicArray:  a = b  copies b into a (deep copy).
+      if (this != &other)  -> "if I am not being copied into myself".
+      return *this;        -> give back myself, so a = b = c also works.
+
+WHAT IS A FRIEND?
+  A friend function / class may use the PRIVATE members of a class.
+  - The << and >> functions are declared "friend" inside Tile, Location,
+    Character and Scrabble, so they can read private/protected members.
+  - Character says  "friend class GameEngine;"  -> the engine can write
+        person->isculprit = 1;
+    although isculprit is private. No other class can do that.
+
+
+-------------------------------------------------------------------------------
+MODULE 12 : SINGLETON GAME ENGINE
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - GameEngine runs the whole game as a SINGLE object.
+  - Constructor and access method designed for that.
+
+HOW
+  1. The constructor is PRIVATE -> nobody outside can write
+     "GameEngine g;" or "new GameEngine".
+  2. static GameEngine* instance;   one shared address, starts as nullptr.
+     (in heist.cpp:  GameEngine* GameEngine::instance = nullptr;)
+  3. getInstance():
+        if (instance == nullptr)          no engine made yet?
+        {
+            instance = new GameEngine();  make the one and only engine
+        }
+        return instance;                  always give back that same one
+  4. Copying is forbidden:
+        GameEngine(const GameEngine& other) = delete;
+        GameEngine& operator=(const GameEngine& other) = delete;
+     "= delete" means "this function does not exist", so no second engine
+     can be made by copying.
+  5. destroyInstance() deletes the engine at the end of main().
+  static (for getInstance) = the function belongs to the class, so we can
+  call it without having an object:  GameEngine::getInstance()
+
+
+-------------------------------------------------------------------------------
+MODULE 13 : USER INTERFACE AND MENUS
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - Main menu made with the MenuChoice enum (5 options).
+  - Game menu on every turn (6 options). Every action uses a turn except
+    viewing the board.
+  - Character menu with interview status; first interview gives the
+    letter, next time ask "interview again?" (YES shows the letter, NO
+    goes back).
+  - Location menu with search status; the same "search again?" idea.
+
+runMainMenu()
+  Prints the menu, reads a number (1-5) with readMenuNumber, then
+  switch (choice) with  case NewGame: / case ScoreBoard: / case About: /
+  case Rules: / case Quit:  (the MenuChoice enum).
+
+playTurn()
+  1. If a wrong word is waiting (pendingrow is not -1) -> ask it again.
+  2. Show status (name, credibility, turns, racks) and the game menu.
+  3. "--- TURN n ---"  where n = turns used + 1.
+  4. Read 1-6 and call visitLocation / interviewPerson /
+     displayBoard (free) / formWord / accuseSuspect / quitGame.
+  5. checkGameOver().
+
+visitLocation()
+  Show the location menu, read 0-7 (0 = go back, costs nothing).
+  If NOT searched:
+     "Search it now? (Y/N)"  -> N: go back.  Y:
+       clue = cottage.getClueFrom(index)
+       scrabble.placeLetter(clue)                 letter on the board
+       detective.getRackOne().addTile(...)        letter in the rack
+       cottage.markSearched(index)
+       countTurn()
+       print the letter and its position
+  If already searched:
+     "Search it again? (Y/N)"  -> Y: countTurn() and show the same letter.
+
+interviewPerson()
+  Show the 8 people with "Interviewed / NOT Interviewed" and their limit.
+  Read 0-8. Then:
+     allowed = person->canBeInterviewed(credibility)
+     if allowed is 0 -> throw AccessDeniedException
+  Then the same idea as visitLocation, with giveClue(), Word 2 and
+  getRackTwo(). After the first interview the person's card (display)
+  and sentence (speak) are shown.
+
+readMenuNumber(lowest, highest) and readYesNo()
+  Read the input, check it, throw InvalidInputException if it is wrong.
+  readYesNo gives 1 for Y/YES and 0 for N/NO.
+
+countTurn()   turns = turns + 1  (the ENGINE counts, the detective stores).
+
+
+-------------------------------------------------------------------------------
+MODULE 14 : COMPLETION CONDITIONS
+-------------------------------------------------------------------------------
+REQUIREMENT
+  - When a row is full, the detective types the word.
+  - Wrong word: -10 credibility; re-enter until correct (or game over).
+  - Both words correct: take the culprit's name from clue.txt and show it.
+  - Accusing the culprit before turns/credibility run out = WIN, else LOSE.
+  - Show WIN/LOSE with turns, credibility and culprit name.
+  - Clear the screen and show the main menu again.
+  - Append the result with date to the leader board.
+
+formWord()
+  Show the board, ask Word 1 or Word 2 (0 = back).
+  Already solved -> say so.  Row not complete -> throw IncompleteWordException.
+  Otherwise -> formWordForRow(row).
+
+formWordForRow(row)
+  Show the letters, read the guess, correct = scrabble.checkWord(row, guess).
+  correct is 1 -> count a turn, pendingrow = -1, print "Correct!",
+                  if bothSolved() is 1 -> revealCulprit().
+  correct is 0 -> pendingrow = row, throw InvalidWordException
+                  (main catches it, -10, and next turn asks the word again).
+
+revealCulprit()
+  cluerack = rackone + racktwo    (operator+, e.g. "GERMANS SHEPHERD")
+  role = findRoleInClueFile(word1, word2)   (reads clue.txt)
+  find the person with that role -> name and nationality
+  print:  GERMANS + SHEPHERD = German  ->  The Guard is the culprit! (Mr.Lukas)
+
+accuseSuspect()
+  List only the suspects (isSuspect() is 1 - the victim is not listed).
+  suspectindex[] remembers where each listed suspect is in "people".
+  Right person (getIsCulprit() is 1) -> count a turn, state = Won.
+  Wrong person -> throw WrongAccusationException (-5 and a turn).
+
+checkGameOver()
+  If still Playing:
+     credibility <= 0         -> Lost ("credibility dropped to zero")
+     turns >= maxturns (25)   -> Lost ("ran out of turns")
+
+quitGame()
+  Asks Y/N. Y -> Lost ("you gave up"). Saved in the leader board as LOSE.
+
+endGame()   (main() calls it when the state is Won or Lost)
+  1. Find the culprit's name, turns used and turns left.
+  2. result = "WIN" or "LOSE".
+  3. Print the WIN/LOSE box with the reason, credibility, turns, culprit.
+  4. state = Menu  (set FIRST, so a file error cannot trap us here)
+  5. leaderboard->addScore(name, result, credibility, turnsleft,
+                           culpritrole, getTodayDate())     (Module 6)
+  6. pauseScreen(); clearScreen();  -> main menu shows again.
+
+
+===============================================================================
+PART F  -  ONE FULL GAME, FROM START TO END
+===============================================================================
+
+ 1. main(): srand(time(0)) -> make LeaderBoard -> getInstance() ->
+    setLeaderBoard(&scoreboard) -> showTitle().
+ 2. main()'s while loop: state is Menu -> runMainMenu().
+ 3. Player presses 1 -> startNewGame(): name, load rules, load clue.txt,
+    random column (say 2 = Servant), load characters (Mr.Toby gets
+    isculprit = 1), load locations, verify words, load LOOTERS and
+    HERITAGE into Scrabble, reset the detective, state = Playing.
+ 4. The loop now calls playTurn() again and again.
+    - Visit the 7 rooms: L O O T E R S are placed on Word 1.
+    - Interview the 8 people: H E R I T A G E are placed on Word 2.
+    - Every action costs 1 turn; mistakes are thrown, caught in main()
+      and cost credibility + 1 turn.
+ 5. Form Word 1 -> type LOOTERS -> correct.
+    Form Word 2 -> type HERITAGE -> correct -> revealCulprit():
+    "LOOTERS + HERITAGE = British -> The Servant is the culprit! (Mr.Toby)"
+ 6. Accuse -> pick Mr.Toby -> state = Won.
+ 7. The loop sees Won -> endGame(): WIN box, the result is added to
+    leaderboard.txt, screen cleared, state = Menu.
+ 8. Player presses 5 -> state = Exit -> loop ends -> destroyInstance() ->
+    program ends.
+
+
+===============================================================================
+PART G  -  THINGS TO KNOW FOR THE VIVA
+===============================================================================
+
+ - Be able to show, in the code, each item of each module (use the
+   [Module N] tags with Ctrl + F).
+ - Be able to explain: deep vs shallow copy (Cottage copy constructor),
+   diamond problem (PA), virtual destructor (Character), pure virtual /
+   abstract (Character), template (DynamicArray), singleton (GameEngine),
+   composition vs aggregation vs association (Module 10), friend
+   (GameEngine and isculprit), operator+ of TileRack, throw / try / catch.
+ - Changes from the manual that you should write in your README/report:
+     * leaderboard file name (no "/" allowed in file names)
+     * characters.txt has 8 lines (the victim also gives a letter)
+     * int 1/0 used instead of bool (if you keep it that way)
+     * wrong accusation = -5 credibility and 1 turn, game continues
+     * Quit counts as a LOSE
+ - Your manual's PDF contains hidden white text (tiny, invisible) that
+   tries to catch AI-written code. The code does NOT follow it. Make sure
+   every member of your team understands every line before the viva.
