@@ -1,0 +1,823 @@
+#define _CRT_SECURE_NO_WARNINGS
+#ifndef HEIST_H
+#define HEIST_H
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <cstdlib>
+#include <ctime>
+using namespace std;
+enum WordRow
+{
+    Word1 = 0,
+    Word2 = 1
+};
+
+enum GameState
+{
+    Menu,
+    Playing,
+    Won,
+    Lost,
+    Exit
+};
+
+enum MenuChoice
+{
+    NewGame = 1,
+    ScoreBoard = 2,
+    About = 3,
+    Rules = 4,
+    Quit = 5
+};
+
+struct Tile
+{
+    char tileletter;
+    int filled;
+
+    Tile();
+    Tile(char letter);
+
+    int operator==(char letter) const;
+    int operator!=(char letter) const;
+
+    friend ostream& operator<<(ostream& out, const Tile& tile);
+    friend istream& operator>>(istream& in, Tile& tile);
+};
+
+struct Clue
+{
+    char clueletter;
+    int clueposition;
+    WordRow cluerow;
+
+    Clue();
+    Clue(char letter, int position, WordRow row);
+};
+
+struct Location
+{
+    string locname;
+    char letterclueloc;
+    int boardposloc;
+    WordRow locrow;
+    int locsearchflag;
+
+    Location();
+    Location(string name, char letter, int position);
+
+    friend ostream& operator<<(ostream& out, const Location& place);
+    friend istream& operator>>(istream& in, Location& place);
+};
+
+int getLength(string text);
+char toUpperChar(char letter);
+string toUpperCase(string text);
+string trimText(string text);
+int splitLine(string line, string parts[], int maxparts);
+int isNumber(string text);
+int textToNumber(string text);
+string numberToText(int number);
+string twoDigits(int number);
+string underscoreToSpace(string text);
+string spaceToUnderscore(string text);
+string padText(string text, int width);
+string getTodayDate();
+string readLine();
+void clearScreen();
+void pauseScreen();
+void printLine(char symbol);
+
+class GameException
+{
+protected:
+    string message;
+
+public:
+    GameException(string text);
+    virtual ~GameException();
+
+    string getMessage() const;
+    virtual string getType() const;
+
+    virtual int isWrongStep() const;
+
+    virtual int isWrongWord() const;
+
+    void show() const;
+};
+
+class FileException : public GameException
+{
+public:
+    FileException(string text);
+    string getType() const override;
+};
+
+class InvalidInputException : public GameException
+{
+public:
+    InvalidInputException(string text);
+    string getType() const override;
+    int isWrongStep() const override;
+};
+
+class InvalidPositionException : public GameException
+{
+public:
+    InvalidPositionException(string text);
+    string getType() const override;
+    int isWrongStep() const override;
+};
+
+class SlotFilledException : public GameException
+{
+public:
+    SlotFilledException(string text);
+    string getType() const override;
+};
+
+class RackFullException : public GameException
+{
+public:
+    RackFullException(string text);
+    string getType() const override;
+};
+
+class RackEmptyException : public GameException
+{
+public:
+    RackEmptyException(string text);
+    string getType() const override;
+};
+
+class IncompleteWordException : public GameException
+{
+public:
+    IncompleteWordException(string text);
+    string getType() const override;
+    int isWrongStep() const override;
+};
+
+class InvalidWordException : public GameException
+{
+public:
+    InvalidWordException(string text);
+    string getType() const override;
+    int isWrongWord() const override;
+};
+
+class AccessDeniedException : public GameException
+{
+public:
+    AccessDeniedException(string text);
+    string getType() const override;
+    int isWrongStep() const override;
+};
+
+class WrongAccusationException : public GameException
+{
+public:
+    WrongAccusationException(string text);
+    string getType() const override;
+    int isWrongStep() const override;
+};
+
+template <class T>
+class DynamicArray
+{
+private:
+    T* data;
+    int capacity;
+    int count;
+
+    void grow();
+
+public:
+    DynamicArray(int size = 1);
+    DynamicArray(const DynamicArray<T>& other);
+    DynamicArray<T>& operator=(const DynamicArray<T>& other);
+    ~DynamicArray();
+
+    void add(const T& item);
+    void insertAt(int index, const T& item);
+    void removeAt(int index);
+    void clear();
+    void setCapacity(int newsize);
+
+    T& operator[](int index);
+    const T& operator[](int index) const;
+
+    int getCount() const;
+    int getCapacity() const;
+    int isEmpty() const;
+    int isFull() const;
+};
+
+class TileRack
+{
+private:
+
+    DynamicArray<Tile> tiles;
+    DynamicArray<int> positions;
+    string rackname;
+    int maxtiles;
+
+public:
+    TileRack(string name = "Rack", int size = 7);
+    TileRack(const TileRack& other);
+    TileRack& operator=(const TileRack& other);
+    ~TileRack();
+
+    void addTile(char letter, int position);
+    char removeLetter();
+    void clear();
+
+    int getCount() const;
+    int getMaxTiles() const;
+    int isFull() const;
+    int isEmpty() const;
+    string getLetters() const;
+    string getName() const;
+
+    void display() const;
+
+    TileRack operator+(const TileRack& other) const;
+};
+
+class Scrabble
+{
+private:
+    static const int totalrows = 2;
+    static const int wordonesize = 7;
+    static const int wordtwosize = 8;
+
+    DynamicArray<Tile>* grid;
+    string wordone;
+    string wordtwo;
+    int wordonesolved;
+    int wordtwosolved;
+
+    void buildEmptyRows();
+
+public:
+    Scrabble();
+    Scrabble(const Scrabble& other);
+    Scrabble& operator=(const Scrabble& other);
+    ~Scrabble();
+
+    void reset();
+    void loadWords(string first, string second);
+    void placeLetter(const Clue& clue);
+    char revealLetter(WordRow row, int position) const;
+    int isRowComplete(WordRow row) const;
+    int checkWord(WordRow row, string guess);
+    int isSolved(WordRow row) const;
+    int bothSolved() const;
+    string getWord(WordRow row) const;
+    string getBoardLetters(WordRow row) const;
+    int getRowSize(WordRow row) const;
+    void displayBoard() const;
+
+    friend ostream& operator<<(ostream& out, const Scrabble& board);
+    friend istream& operator>>(istream& in, Scrabble& board);
+};
+
+class Cottage
+{
+private:
+    static const int totallocations = 7;
+
+    DynamicArray<Location*> places;
+
+public:
+    Cottage();
+    Cottage(const Cottage& other);
+    Cottage& operator=(const Cottage& other);
+    ~Cottage();
+
+    void addLocation(Location* place);
+    void clearLocations();
+    int getLocationCount() const;
+    int getMaxLocations() const;
+    Location* searchLocation(int index);
+    int isSearched(int index) const;
+    void markSearched(int index);
+    Clue getClueFrom(int index) const;
+    void displayLocations() const;
+};
+
+class GameEngine;
+
+class Character
+{
+private:
+    int isculprit;
+
+protected:
+    string charactername;
+    string characterrole;
+    string nationality;
+    int interviewed;
+
+public:
+    Character(string name = "Unknown", string role = "Unknown", string nation = "Unknown");
+    virtual ~Character();
+
+    string getName() const;
+    string getRole() const;
+    string getNationality() const;
+    int getIsCulprit() const;
+    int isInterviewed() const;
+    void setName(string name);
+    void setRole(string role);
+    void setNationality(string nation);
+    void setInterviewed(int value);
+
+    int canBeInterviewed(int credibility) const;
+    void showBasicInfo() const;
+
+    virtual void display() const = 0;
+    virtual Clue giveClue() const = 0;
+    virtual void setClue(char letter, int position) = 0;
+    virtual int getRequiredCredibility() const = 0;
+    virtual int isSuspect() const = 0;
+    virtual string speak() const = 0;
+
+    friend class GameEngine;
+    friend ostream& operator<<(ostream& out, const Character& person);
+    friend istream& operator>>(istream& in, Character& person);
+};
+
+class Victim : public Character
+{
+private:
+    WordRow cluerowchar;
+    char lettercluechar;
+    int boardposchar;
+
+public:
+    Victim(string name, string role, string nation);
+    ~Victim();
+
+    void display() const override;
+    Clue giveClue() const override;
+    void setClue(char letter, int position) override;
+    int getRequiredCredibility() const override;
+    int isSuspect() const override;
+    string speak() const override;
+};
+
+class Detective : public Character
+{
+private:
+    int credibility;
+    int turns;
+    TileRack rackone;
+    TileRack racktwo;
+
+public:
+    Detective();
+    Detective(const Detective& other);
+    Detective& operator=(const Detective& other);
+    ~Detective();
+
+    void resetForNewGame(string name, int startcredibility);
+    int getCredibility() const;
+    void setCredibility(int value);
+    void reduceCredibility(int amount);
+    int getTurns() const;
+    void setTurns(int value);
+    TileRack& getRackOne();
+    TileRack& getRackTwo();
+    void showRacks() const;
+
+    void display() const override;
+    Clue giveClue() const override;
+    void setClue(char letter, int position) override;
+    int getRequiredCredibility() const override;
+    int isSuspect() const override;
+    string speak() const override;
+};
+
+class Suspect : public Character
+{
+public:
+    Suspect(string name, string role, string nation);
+    virtual ~Suspect();
+
+    int isSuspect() const override;
+    virtual string getRelation() const = 0;
+};
+
+class BusinessRelations : virtual public Suspect
+{
+public:
+    BusinessRelations(string name, string role, string nation);
+    virtual ~BusinessRelations();
+    string getRelation() const override;
+};
+
+class HouseHelp : public Suspect
+{
+public:
+    HouseHelp(string name, string role, string nation);
+    virtual ~HouseHelp();
+    string getRelation() const override;
+};
+
+class CloseRelations : virtual public Suspect
+{
+public:
+    CloseRelations(string name, string role, string nation);
+    virtual ~CloseRelations();
+    string getRelation() const override;
+};
+
+class Partner : public BusinessRelations
+{
+private:
+    WordRow cluerowchar;
+    char lettercluechar;
+    int boardposchar;
+
+public:
+    Partner(string name, string role, string nation);
+    ~Partner();
+
+    void display() const override;
+    Clue giveClue() const override;
+    void setClue(char letter, int position) override;
+    int getRequiredCredibility() const override;
+    string speak() const override;
+};
+
+class PA : public BusinessRelations, public CloseRelations
+{
+private:
+    WordRow cluerowchar;
+    char lettercluechar;
+    int boardposchar;
+
+public:
+    PA(string name, string role, string nation);
+    ~PA();
+
+    string getRelation() const override;
+
+    void display() const override;
+    Clue giveClue() const override;
+    void setClue(char letter, int position) override;
+    int getRequiredCredibility() const override;
+    string speak() const override;
+};
+
+class Cook : public HouseHelp
+{
+private:
+    WordRow cluerowchar;
+    char lettercluechar;
+    int boardposchar;
+
+public:
+    Cook(string name, string role, string nation);
+    ~Cook();
+
+    void display() const override;
+    Clue giveClue() const override;
+    void setClue(char letter, int position) override;
+    int getRequiredCredibility() const override;
+    string speak() const override;
+};
+
+class Guard : public HouseHelp
+{
+private:
+    WordRow cluerowchar;
+    char lettercluechar;
+    int boardposchar;
+
+public:
+    Guard(string name, string role, string nation);
+    ~Guard();
+
+    void display() const override;
+    Clue giveClue() const override;
+    void setClue(char letter, int position) override;
+    int getRequiredCredibility() const override;
+    string speak() const override;
+};
+
+class Servant : public HouseHelp
+{
+private:
+    WordRow cluerowchar;
+    char lettercluechar;
+    int boardposchar;
+
+public:
+    Servant(string name, string role, string nation);
+    ~Servant();
+
+    void display() const override;
+    Clue giveClue() const override;
+    void setClue(char letter, int position) override;
+    int getRequiredCredibility() const override;
+    string speak() const override;
+};
+
+class Child : public CloseRelations
+{
+private:
+    WordRow cluerowchar;
+    char lettercluechar;
+    int boardposchar;
+
+public:
+    Child(string name, string role, string nation);
+    ~Child();
+
+    void display() const override;
+    Clue giveClue() const override;
+    void setClue(char letter, int position) override;
+    int getRequiredCredibility() const override;
+    string speak() const override;
+};
+
+class LeaderBoard
+{
+private:
+    string filename;
+
+public:
+    LeaderBoard(string file = "leaderboard.txt");
+
+    void addScore(string detectivename, string result, int credibility,
+        int turnsleft, string culprit, string date);
+    void display() const;
+    string getFileName() const;
+};
+
+class GameEngine
+{
+private:
+    static GameEngine* instance;
+
+    static const int defaultmaxturns = 25;
+    static const int defaultcredibility = 100;
+    static const int defaultwrongturn = 5;
+    static const int defaultwrongword = 10;
+    static const int totalprofiles = 7;
+    static const int totalpeople = 8;
+
+    int maxturns;
+    int startcredibility;
+    int wrongturnpenalty;
+    int wrongwordpenalty;
+    string wincondition;
+    string losecondition;
+
+    string profileroles[totalprofiles];
+    string profilewordone[totalprofiles];
+    string profilewordtwo[totalprofiles];
+
+    Detective detective;
+    Cottage cottage;
+    Scrabble scrabble;
+    TileRack cluerack;
+    DynamicArray<Character*> people;
+
+    LeaderBoard* leaderboard;
+
+    GameState state;
+    int culpritindex;
+    string culpritrole;
+    int pendingrow;
+    string endreason;
+
+    GameEngine();
+    ~GameEngine();
+    GameEngine(const GameEngine& other) = delete;
+    GameEngine& operator=(const GameEngine& other) = delete;
+
+    void loadRules();
+    void loadClueFile();
+    void loadCharacters(int column);
+    void loadLocations(int column);
+    void verifyWords(int column);
+    Character* createCharacter(string name, string role, string nation);
+    void clearPeople();
+    string findRoleInClueFile(string first, string second) const;
+
+    void showStatus();
+    void showGameMenu();
+    void visitLocation();
+    void interviewPerson();
+    void formWord();
+    void formWordForRow(WordRow row);
+    void revealCulprit();
+    void accuseSuspect();
+    void quitGame();
+    void countTurn();
+    void checkGameOver();
+    int readYesNo();
+    int readMenuNumber(int lowest, int highest);
+
+public:
+    static GameEngine* getInstance();
+    static void destroyInstance();
+
+    void setLeaderBoard(LeaderBoard* board);
+    GameState getState() const;
+
+    void showTitle();
+    void showAbout();
+    void showRules();
+    void runMainMenu();
+    void startNewGame();
+    void playTurn();
+    void endGame();
+    void handleException(const GameException& error);
+};
+
+template <class T>
+DynamicArray<T>::DynamicArray(int size)
+{
+    if (size < 1)
+    {
+        size = 1;
+    }
+    capacity = size;
+    count = 0;
+    data = new T[capacity];
+}
+
+template <class T>
+DynamicArray<T>::DynamicArray(const DynamicArray<T>& other)
+{
+    capacity = other.capacity;
+    count = other.count;
+    data = new T[capacity];
+    for (int i = 0; i < count; i++)
+    {
+        data[i] = other.data[i];
+    }
+}
+
+template <class T>
+DynamicArray<T>& DynamicArray<T>::operator=(const DynamicArray<T>& other)
+{
+    if (this != &other)
+    {
+        delete[] data;
+        capacity = other.capacity;
+        count = other.count;
+        data = new T[capacity];
+        for (int i = 0; i < count; i++)
+        {
+            data[i] = other.data[i];
+        }
+    }
+    return *this;
+}
+
+template <class T>
+DynamicArray<T>::~DynamicArray()
+{
+    delete[] data;
+    data = nullptr;
+}
+
+template <class T>
+void DynamicArray<T>::grow()
+{
+    int newcapacity = capacity * 2;
+    T* bigger = new T[newcapacity];
+    for (int i = 0; i < count; i++)
+    {
+        bigger[i] = data[i];
+    }
+    delete[] data;
+    data = bigger;
+    capacity = newcapacity;
+}
+
+template <class T>
+void DynamicArray<T>::add(const T& item)
+{
+    if (count == capacity)
+    {
+        grow();
+    }
+    data[count] = item;
+    count = count + 1;
+}
+
+template <class T>
+void DynamicArray<T>::insertAt(int index, const T& item)
+{
+    if (index < 0 || index > count)
+    {
+        throw InvalidPositionException("Cannot insert at index " + numberToText(index) + ".");
+    }
+    if (count == capacity)
+    {
+        grow();
+    }
+    for (int i = count; i > index; i--)
+    {
+        data[i] = data[i - 1];
+    }
+    data[index] = item;
+    count = count + 1;
+}
+
+template <class T>
+void DynamicArray<T>::removeAt(int index)
+{
+    if (index < 0 || index >= count)
+    {
+        throw InvalidPositionException("Cannot remove item at index " + numberToText(index) + ".");
+    }
+    for (int i = index; i < count - 1; i++)
+    {
+        data[i] = data[i + 1];
+    }
+    count = count - 1;
+}
+
+template <class T>
+void DynamicArray<T>::clear()
+{
+    count = 0;
+}
+
+template <class T>
+void DynamicArray<T>::setCapacity(int newsize)
+{
+    if (newsize < 1)
+    {
+        newsize = 1;
+    }
+    delete[] data;
+    capacity = newsize;
+    count = 0;
+    data = new T[capacity];
+}
+
+template <class T>
+T& DynamicArray<T>::operator[](int index)
+{
+    if (index < 0 || index >= count)
+    {
+        throw InvalidPositionException("Index " + numberToText(index) + " is outside the array.");
+    }
+    return data[index];
+}
+
+template <class T>
+const T& DynamicArray<T>::operator[](int index) const
+{
+    if (index < 0 || index >= count)
+    {
+        throw InvalidPositionException("Index " + numberToText(index) + " is outside the array.");
+    }
+    return data[index];
+}
+
+template <class T>
+int DynamicArray<T>::getCount() const
+{
+    return count;
+}
+
+template <class T>
+int DynamicArray<T>::getCapacity() const
+{
+    return capacity;
+}
+
+template <class T>
+int DynamicArray<T>::isEmpty() const
+{
+    int answer = 0;
+    if (count == 0)
+    {
+        answer = 1;
+    }
+    return answer;
+}
+
+template <class T>
+int DynamicArray<T>::isFull() const
+{
+    int answer = 0;
+    if (count == capacity)
+    {
+        answer = 1;
+    }
+    return answer;
+}
+
+#endif
